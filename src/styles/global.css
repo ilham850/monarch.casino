@@ -3428,3 +3428,272 @@ input {
     padding: 9px 12px calc(22px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+
+/* ===== ROYAL PNG HUD STAT CARDS & CONTROL BUTTONS ===== */
+.slot-png-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.slot-png-icon-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.slot-png-icon-btn:hover:not(:disabled) {
+  transform: scale(1.06);
+  filter: brightness(1.08);
+}
+
+.slot-png-icon-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.slot-help-png-btn {
+  width: 44px;
+  height: 44px;
+}
+
+.slot-home-png-btn {
+  width: 54px;
+  height: 54px;
+}
+
+/* Top PNG Stat Cards (BALANS, TOTAL BET, UDUŞ) */
+.slot-png-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slot-stat-png-card {
+  position: relative;
+  width: 132px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: transparent;
+}
+
+.slot-stat-png-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.slot-stat-png-val {
+  position: relative;
+  z-index: 2;
+  margin-top: 17px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #fde68a;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 10px rgba(245, 197, 66, 0.45);
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.slot-stat-png-val.win-highlight {
+  color: #4ade80;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 12px rgba(74, 222, 128, 0.7);
+}
+
+.slot-stat-png-win-glow {
+  filter: drop-shadow(0 0 10px rgba(74, 222, 128, 0.55));
+}
+
+/* Center PNG SPIN Button */
+.spin-png-btn {
+  position: relative;
+  width: 86px;
+  height: 86px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, filter 0.15s ease;
+  filter: drop-shadow(0 6px 18px rgba(245, 197, 66, 0.35));
+}
+
+.spin-png-btn:hover:not(:disabled) {
+  transform: scale(1.06);
+  filter: brightness(1.08) drop-shadow(0 8px 24px rgba(245, 197, 66, 0.55));
+}
+
+.spin-png-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.spin-png-btn.spin-png-take {
+  filter: drop-shadow(0 0 18px rgba(74, 222, 128, 0.78));
+  animation: takePulse 1.1s ease-in-out infinite;
+}
+
+.spin-png-state-badge {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 900;
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+
+.spin-png-state-badge.stop {
+  background: rgba(153, 27, 27, 0.9);
+  color: #ffffff;
+  border: 2px solid #fca5a5;
+}
+
+.spin-png-state-badge.take {
+  background: rgba(21, 128, 61, 0.92);
+  color: #ecfdf5;
+  border: 2px solid #86efac;
+}
+
+/* Right PNG LINES & BET Selector Buttons */
+.slot-select-png-btn {
+  position: relative;
+  width: 82px;
+  height: 58px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.slot-select-png-btn:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.03);
+  filter: brightness(1.08);
+}
+
+.slot-select-png-val {
+  position: relative;
+  z-index: 2;
+  margin-top: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1rem;
+  font-weight: 900;
+  color: #86efac;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  line-height: 1;
+}
+
+/* Mobile & Telegram Mini App PNG HUD Scaling */
+@media (max-width: 640px) {
+  .slot-help-png-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .slot-png-stats {
+    gap: 4px;
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  .slot-stat-png-card {
+    flex: 1;
+    max-width: 112px;
+    min-width: 84px;
+    height: 46px;
+  }
+
+  .slot-stat-png-val {
+    margin-top: 14px;
+    font-size: 0.72rem;
+  }
+
+  .slot-home-png-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .spin-png-btn {
+    width: 72px;
+    height: 72px;
+  }
+
+  .spin-png-state-badge {
+    font-size: 0.76rem;
+  }
+
+  .slot-select-png-btn {
+    width: 66px;
+    height: 48px;
+  }
+
+  .slot-select-png-val {
+    margin-top: 15px;
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .slot-help-png-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .slot-stat-png-card {
+    min-width: 76px;
+    height: 42px;
+  }
+
+  .slot-stat-png-val {
+    margin-top: 13px;
+    font-size: 0.65rem;
+  }
+
+  .slot-home-png-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .spin-png-btn {
+    width: 68px;
+    height: 68px;
+  }
+
+  .slot-select-png-btn {
+    width: 58px;
+    height: 42px;
+  }
+
+  .slot-select-png-val {
+    margin-top: 13px;
+    font-size: 0.78rem;
+  }
+}

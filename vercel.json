@@ -3,7 +3,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|welcome).*)",
+      "source": "/((?!api/|assets/|buttons/|welcome).*)",
       "destination": "/index.html"
     }
   ]

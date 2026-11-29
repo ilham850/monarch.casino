@@ -582,12 +582,12 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
         background: theme.cabinetBg,
       }}
     >
-      {/* Top HUD Bar: Left = ? Info/Paytable + Game Name | Right = Balance, TOTAL BET, UDUŞ */}
+      {/* Top HUD Bar: Left = PNG Info (?) + Game Name | Right = PNG Stat Cards (BALANS, TOTAL BET, UDUŞ) */}
       <div className="slot-hud-top">
         <div className="slot-hud-left">
           <button
             type="button"
-            className="slot-help-btn"
+            className="slot-png-icon-btn slot-help-png-btn"
             onClick={() => {
               soundEngine.click();
               setActiveModal('paytable');
@@ -595,7 +595,12 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
             aria-label="Info və Paytable"
             title="Info / Paytable"
           >
-            <HelpCircle size={22} />
+            <img
+              src="/buttons/info_icon.png"
+              alt="Info"
+              className="slot-png-img"
+              draggable={false}
+            />
           </button>
 
           <h1
@@ -614,21 +619,38 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
           </h1>
         </div>
 
-        <div className="slot-hud-stats">
-          <div className="slot-hud-stat slot-hud-stat-balance">
-            <span className="slot-hud-label">BALANS</span>
-            <span className="slot-hud-val">{balance.toFixed(2)} AZN</span>
+        <div className="slot-hud-stats slot-png-stats">
+          <div className="slot-stat-png-card">
+            <img
+              src="/buttons/balance_box.png"
+              alt="Balans"
+              className="slot-stat-png-bg"
+              draggable={false}
+            />
+            <span className="slot-stat-png-val">{balance.toFixed(2)} AZN</span>
           </div>
 
-          <div className="slot-hud-stat">
-            <span className="slot-hud-label">TOTAL BET</span>
-            <span className="slot-hud-val slot-hud-bet-val">{totalBet.toFixed(2)} AZN</span>
+          <div className="slot-stat-png-card">
+            <img
+              src="/buttons/total_bet_box.png"
+              alt="Total Bet"
+              className="slot-stat-png-bg"
+              draggable={false}
+            />
+            <span className="slot-stat-png-val">{totalBet.toFixed(2)} AZN</span>
           </div>
 
-          <div className={`slot-hud-stat ${displayedWinCredits > 0 ? 'slot-hud-win-active' : ''}`}>
-            <span className="slot-hud-label">UDUŞ</span>
+          <div
+            className={`slot-stat-png-card ${displayedWinCredits > 0 ? 'slot-stat-png-win-glow' : ''}`}
+          >
+            <img
+              src="/buttons/win_box.png"
+              alt="Uduş"
+              className="slot-stat-png-bg"
+              draggable={false}
+            />
             <span
-              className={`slot-hud-val ${displayedWinCredits > 0 ? 'win-highlight' : ''}`}
+              className={`slot-stat-png-val ${displayedWinCredits > 0 ? 'win-highlight' : ''}`}
             >
               {displayedWin.toFixed(2)} AZN
             </span>
@@ -783,81 +805,90 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
         </div>
       </div>
 
-      {/* Bottom Control Bar: Left = Home | Center = Round SPIN | Right = Compact LINES & BET */}
-      <div className="slot-hud-bottom">
+      {/* Bottom Control Bar: Left = PNG Home | Center = PNG Round SPIN | Right = PNG LINES & BET */}
+      <div className="slot-hud-bottom slot-png-bottom">
         <div className="slot-bottom-left">
           <button
             type="button"
-            className="slot-home-btn"
+            className="slot-png-icon-btn slot-home-png-btn"
             onClick={handleBackClick}
             aria-label="Ana menyuya qayıt"
             title="Ana menyu"
           >
-            <Home size={22} />
+            <img
+              src="/buttons/home_icon.png"
+              alt="Ana menyu"
+              className="slot-png-img"
+              draggable={false}
+            />
           </button>
         </div>
 
         <div className="slot-bottom-center">
           <button
             type="button"
-            className={`spin-circle-btn ${
-              isStopMode ? 'spin-btn-stop' : isTakeMode ? 'spin-btn-take' : ''
+            className={`spin-png-btn ${
+              isStopMode ? 'spin-png-stop' : isTakeMode ? 'spin-png-take' : ''
             }`}
             onClick={handlePrimaryButton}
             disabled={primaryDisabled}
             aria-label={isStopMode ? 'STOP' : isTakeMode ? 'TAKE' : 'SPIN'}
           >
-            {isStopMode ? (
-              <>
-                <Square size={18} fill="currentColor" />
-                <span>STOP</span>
-              </>
-            ) : isTakeMode ? (
-              <>
-                <Coins size={20} />
-                <span>TAKE</span>
-              </>
-            ) : (
-              <>
-                <Play size={22} fill="currentColor" />
-                <span>SPIN</span>
-              </>
-            )}
+            <img
+              src="/buttons/spin_btn.png"
+              alt="SPIN"
+              className="slot-png-img"
+              draggable={false}
+            />
+            {isStopMode && <span className="spin-png-state-badge stop">STOP</span>}
+            {isTakeMode && <span className="spin-png-state-badge take">TAKE</span>}
           </button>
         </div>
 
         <div className="slot-bottom-right">
           <button
             type="button"
-            className="slot-mini-btn"
+            className="slot-select-png-btn"
             onClick={() => {
               if (controlsLocked) return;
               soundEngine.click();
               setActiveModal('line');
             }}
             disabled={controlsLocked}
+            aria-label={`Lines: ${activeLines}`}
           >
-            <span className="slot-mini-label">LINES</span>
-            <span className="slot-mini-val">
+            <img
+              src="/buttons/lines_select.png"
+              alt="Lines"
+              className="slot-png-img"
+              draggable={false}
+            />
+            <span className="slot-select-png-val">
               {activeLines}
-              <ChevronDown size={12} />
+              <ChevronDown size={13} />
             </span>
           </button>
 
           <button
             type="button"
-            className="slot-mini-btn"
+            className="slot-select-png-btn"
             onClick={() => {
               if (controlsLocked) return;
               soundEngine.click();
               setActiveModal('bet');
             }}
             disabled={controlsLocked}
+            aria-label={`Bet: ${bet}`}
           >
-            <span className="slot-mini-label">BET</span>
-            <span className="slot-mini-val">
+            <img
+              src="/buttons/bet_select.png"
+              alt="Bet"
+              className="slot-png-img"
+              draggable={false}
+            />
+            <span className="slot-select-png-val">
               {bet}
-              <ChevronDown size={12} />
+              <ChevronDown size={13} />
             </span>
           </button>
         </div>
