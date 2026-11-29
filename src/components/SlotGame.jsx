@@ -860,13 +860,10 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
             <img
               src="/buttons/lines_select.png"
               alt="Lines"
-              className="slot-png-img"
+              className="slot-select-png-bg"
               draggable={false}
             />
-            <span className="slot-select-png-val">
-              {activeLines}
-              <ChevronDown size={13} />
-            </span>
+            <span className="slot-select-png-val">{activeLines}</span>
           </button>
 
           <button
@@ -883,13 +880,10 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
             <img
               src="/buttons/bet_select.png"
               alt="Bet"
-              className="slot-png-img"
+              className="slot-select-png-bg"
               draggable={false}
             />
-            <span className="slot-select-png-val">
-              {bet}
-              <ChevronDown size={13} />
-            </span>
+            <span className="slot-select-png-val">{bet}</span>
           </button>
         </div>
       </div>
@@ -897,16 +891,21 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
       {/* ===== SELECT BET MODAL ===== */}
       {activeModal === 'bet' && (
         <div className="modal-backdrop" onClick={() => setActiveModal(null)}>
-          <div className="selector-modal-card" onClick={(e) => e.stopPropagation()}>
+          <div className="selector-modal-card royal-selector-modal" onClick={(e) => e.stopPropagation()}>
             <div className="selector-modal-header">
               <h2 className="selector-modal-title">SELECT BET</h2>
               <button
                 type="button"
-                className="icon-btn"
+                className="modal-close-png-btn"
                 onClick={() => setActiveModal(null)}
                 aria-label="Bağla"
               >
-                <X size={18} />
+                <img
+                  src="/buttons/close_btn.png"
+                  alt="Bağla"
+                  className="slot-png-img"
+                  draggable={false}
+                />
               </button>
             </div>
 
@@ -919,10 +918,16 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
                       <button
                         key={val}
                         type="button"
-                        className={`neon-square-btn ${isSelected ? 'selected' : ''}`}
+                        className={`royal-tile-btn ${isSelected ? 'selected' : ''}`}
                         onClick={() => handleSelectBet(val)}
                       >
-                        {val}
+                        <img
+                          src={isSelected ? '/buttons/tile_active.png' : '/buttons/tile_default.png'}
+                          alt=""
+                          className="royal-tile-bg"
+                          draggable={false}
+                        />
+                        <span className="royal-tile-num">{val}</span>
                       </button>
                     );
                   })}
@@ -941,16 +946,21 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
       {/* ===== SELECT LINE MODAL ===== */}
       {activeModal === 'line' && (
         <div className="modal-backdrop" onClick={() => setActiveModal(null)}>
-          <div className="selector-modal-card" onClick={(e) => e.stopPropagation()}>
+          <div className="selector-modal-card royal-selector-modal" onClick={(e) => e.stopPropagation()}>
             <div className="selector-modal-header">
               <h2 className="selector-modal-title">SELECT LINE</h2>
               <button
                 type="button"
-                className="icon-btn"
+                className="modal-close-png-btn"
                 onClick={() => setActiveModal(null)}
                 aria-label="Bağla"
               >
-                <X size={18} />
+                <img
+                  src="/buttons/close_btn.png"
+                  alt="Bağla"
+                  className="slot-png-img"
+                  draggable={false}
+                />
               </button>
             </div>
 
@@ -963,10 +973,16 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
                       <button
                         key={val}
                         type="button"
-                        className={`neon-square-btn ${isSelected ? 'selected' : ''}`}
+                        className={`royal-tile-btn ${isSelected ? 'selected' : ''}`}
                         onClick={() => handleSelectLine(val)}
                       >
-                        {val}
+                        <img
+                          src={isSelected ? '/buttons/tile_active.png' : '/buttons/tile_default.png'}
+                          alt=""
+                          className="royal-tile-bg"
+                          draggable={false}
+                        />
+                        <span className="royal-tile-num">{val}</span>
                       </button>
                     );
                   })}
