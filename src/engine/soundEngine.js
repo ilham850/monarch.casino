@@ -20,6 +20,7 @@ class SoundEngine {
     this.resolvedCache = new Map();
     this.probingCache = new Map();
     this.activeAudios = new Set();
+    this.spinAudio = null;
   }
 
   ensureContext() {
@@ -39,6 +40,7 @@ class SoundEngine {
   setMuted(muted) {
     this.muted = Boolean(muted);
     if (this.muted) {
+      this.slotSpinStop();
       this.activeAudios.forEach((audio) => {
         try {
           audio.pause();
@@ -155,7 +157,39 @@ class SoundEngine {
     this.playTone(520, 0.04, 'sine', 0.035);
   }
 
-  // ===== SLOT SOUNDS (SPIN & REEL ROLLING ARE STRICTLY SILENT) =====
+  // ===== SLOT SOUNDS =====
+  slotSpinStart() {
+    if (this.muted || typeof Audio === 'undefined') return;
+    try {
+      if (!this.spinAudio) {
+        this.spinAudio = new Audio(`${SLOT_BASE}/spin.mp4`);
+        this.spinAudio.preload = 'auto';
+        this.spinAudio.loop = true;
+        this.spinAudio.volume = 0.72;
+      }
+      this.spinAudio.pause();
+      this.spinAudio.currentTime = 0;
+      this.activeAudios.add(this.spinAudio);
+      const playPromise = this.spinAudio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+    } catch {
+      // Never block spin if audio fails
+    }
+  }
+
+  slotSpinStop() {
+    if (!this.spinAudio) return;
+    try {
+      this.spinAudio.pause();
+      this.spinAudio.currentTime = 0;
+      this.activeAudios.delete(this.spinAudio);
+    } catch {
+      // Ignore stop errors
+    }
+  }
+
   slotStop() {
     this.playCustomOrFallback(SLOT_BASE, 'stop', 0.6, () => {
       this.playTone(260, 0.065, 'triangle', 0.065, 0);

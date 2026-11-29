@@ -122,6 +122,7 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
 
     return () => {
       clearTimersAndIntervals();
+      soundEngine.slotSpinStop();
       flushPendingWinIfAny();
     };
   }, [game.id]);
@@ -178,6 +179,7 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
 
   function handleBackClick() {
     clearTimersAndIntervals();
+    soundEngine.slotSpinStop();
     flushPendingWinIfAny();
     onBack();
   }
@@ -194,7 +196,7 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
 
     clearTimersAndIntervals();
     onDeductBet(totalBet);
-    // SPIN and reel rolling are strictly silent
+    soundEngine.slotSpinStart();
     setActiveModal(null);
     setLastResult(null);
     setDisplayedWinCredits(0);
@@ -255,6 +257,7 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
 
         if (colIdx === 4) {
           clearInterval(rollInterval);
+          soundEngine.slotSpinStop();
           finalizeSpinAndStartWinFlow(outcome);
         }
       }, delay);
@@ -266,6 +269,7 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
   function stopSpinImmediately() {
     if (phaseRef.current !== 'SPINNING' || !outcomeRef.current) return;
     clearTimersAndIntervals();
+    soundEngine.slotSpinStop();
     soundEngine.slotStop();
 
     const outcome = outcomeRef.current;
