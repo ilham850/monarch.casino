@@ -29,8 +29,17 @@
 }
 
 html,
-body {
+body,
+#root {
+  width: 100%;
+  max-width: 100vw;
   min-height: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+html,
+body {
   background-color: var(--navy-950);
   background-image:
     radial-gradient(circle at 18% 0%, rgba(28, 56, 128, 0.32) 0%, transparent 45%),
@@ -40,7 +49,8 @@ body {
   color: var(--text-primary);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
 }
 
 button {
@@ -2884,5 +2894,477 @@ input {
   .cell-win-amount {
     font-size: clamp(0.85rem, 4.2vw, 1.25rem);
     -webkit-text-stroke: 1.5px #1a0c00;
+  }
+}
+
+
+/* ===== COMPACT MOBILE & TELEGRAM MINI APP SCALING (max-width: 480px) ===== */
+.app-shell,
+.vip-header,
+.main-content,
+.vip-footer,
+.fullscreen-game-view {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+@media (max-width: 480px) {
+  /* Header & Wallet Bar */
+  .vip-header-stacked {
+    padding: 6px 10px 8px;
+    gap: 6px;
+  }
+
+  .header-brand-row {
+    min-height: 30px;
+  }
+
+  .header-brand-center {
+    gap: 6px;
+  }
+
+  .header-brand-logo {
+    width: 26px;
+    height: 26px;
+  }
+
+  .header-brand-name {
+    font-size: 1rem;
+    letter-spacing: 0.06em;
+  }
+
+  .header-mute-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .header-wallet-row {
+    padding-top: 6px;
+    gap: 6px;
+  }
+
+  .header-balance-pill {
+    padding: 4px 8px;
+    gap: 5px;
+    border-radius: 9px;
+    min-width: 0;
+  }
+
+  .header-balance-pill .stat-pill-label {
+    font-size: 0.52rem;
+    letter-spacing: 0.08em;
+  }
+
+  .header-balance-pill .stat-pill-value {
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  .header-payment-actions {
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .header-action-btn {
+    padding: 6px 9px;
+    font-size: 0.68rem;
+    gap: 4px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  /* Lobby & Games Grid */
+  .main-content {
+    padding: 10px 10px 20px;
+  }
+
+  .lobby-toolbar {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .section-heading {
+    gap: 6px;
+  }
+
+  .section-heading h2 {
+    font-size: 0.96rem;
+  }
+
+  .section-count {
+    font-size: 0.62rem;
+    padding: 2px 7px;
+  }
+
+  .filter-tabs {
+    gap: 5px;
+    width: 100%;
+  }
+
+  .filter-tab {
+    flex: 1;
+    padding: 6px 6px;
+    font-size: 0.66rem;
+    border-radius: 8px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .games-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .game-card {
+    border-radius: 13px;
+  }
+
+  .game-card-stage {
+    height: 102px;
+    padding: 8px;
+  }
+
+  .game-card-tag,
+  .game-card-maxwin {
+    top: 6px;
+    padding: 2px 6px;
+    font-size: 0.52rem;
+    border-radius: 5px;
+  }
+
+  .game-card-tag {
+    left: 6px;
+  }
+
+  .game-card-maxwin {
+    right: 6px;
+  }
+
+  .card-symbol-main {
+    width: 56px;
+    height: 56px;
+  }
+
+  .card-symbol-side {
+    width: 34px;
+    height: 34px;
+  }
+
+  .jet-card-pilot-img {
+    width: 62px;
+    height: 62px;
+  }
+
+  .jet-card-mult {
+    font-size: 1.05rem;
+  }
+
+  .game-card-body {
+    padding: 8px 9px 9px;
+    gap: 4px;
+  }
+
+  .game-card-title {
+    font-size: 0.78rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .game-card-sub {
+    font-size: 0.64rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .game-card-rtp {
+    font-size: 0.6rem;
+  }
+
+  .play-pill {
+    padding: 4px 8px;
+    font-size: 0.6rem;
+    border-radius: 6px;
+  }
+
+  /* Footer Cloud Telegram Button */
+  .vip-footer {
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .telegram-cloud-btn {
+    padding: 8px 20px;
+    font-size: 0.78rem;
+    gap: 8px;
+  }
+
+  /* Splash Screen */
+  .splash-screen {
+    padding: 16px;
+  }
+
+  .splash-logo-wrap {
+    width: min(168px, 48vw);
+    margin-bottom: 14px;
+  }
+
+  .splash-brand-name {
+    font-size: 1.3rem;
+    letter-spacing: 0.1em;
+    margin-bottom: 14px;
+  }
+
+  .splash-bar-outer {
+    padding: 4px;
+    border-radius: 12px;
+  }
+
+  .splash-bar-inner {
+    height: 18px;
+  }
+
+  .splash-caption-row {
+    margin-top: 14px;
+  }
+
+  .splash-title {
+    font-size: 1rem;
+  }
+
+  /* Slot Game Fullscreen Compact Scaling */
+  .slot-hud-top {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+
+  .slot-help-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .slot-hud-stats {
+    gap: 4px;
+  }
+
+  .slot-hud-stat {
+    padding: 3px 6px;
+    border-radius: 7px;
+  }
+
+  .slot-hud-label {
+    font-size: 0.48rem;
+    letter-spacing: 0.08em;
+  }
+
+  .slot-hud-val {
+    font-size: 0.68rem;
+  }
+
+  .slot-stage-area {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+
+  .slot-status-strip {
+    padding: 3px 6px;
+    border-radius: 7px;
+  }
+
+  .status-message {
+    font-size: 0.66rem;
+  }
+
+  .slot-fullscreen-board {
+    max-height: min(360px, 100%);
+  }
+
+  .slot-fullscreen-board .reel-grid-frame {
+    padding: 5px;
+    border-radius: 12px;
+  }
+
+  .slot-fullscreen-board .reel-grid {
+    gap: 4px;
+  }
+
+  .slot-fullscreen-board .reel-cell {
+    padding: 2px;
+    border-radius: 8px;
+  }
+
+  .reel-symbol-img {
+    width: 84%;
+    height: 84%;
+  }
+
+  .slot-hud-bottom {
+    padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    gap: 6px;
+  }
+
+  .slot-home-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .spin-circle-btn {
+    width: 62px;
+    height: 62px;
+    font-size: 0.72rem;
+    border-width: 2.5px;
+  }
+
+  .slot-bottom-right {
+    gap: 5px;
+  }
+
+  .slot-mini-btn {
+    min-width: 48px;
+    padding: 4px 6px;
+    border-radius: 8px;
+  }
+
+  .slot-mini-label {
+    font-size: 0.48rem;
+  }
+
+  .slot-mini-val {
+    font-size: 0.74rem;
+  }
+
+  /* Modals: Deposit, Withdraw, Promo Code, Paytable, Select Bet/Line */
+  .modal-backdrop {
+    padding: 10px;
+  }
+
+  .modal-card,
+  .payment-modal-card,
+  .selector-modal-card {
+    padding: 14px;
+    border-radius: 16px;
+    max-height: 90dvh;
+  }
+
+  .modal-header,
+  .selector-modal-header {
+    margin-bottom: 12px;
+    padding-bottom: 9px;
+  }
+
+  .selector-modal-title {
+    font-size: 1rem;
+  }
+
+  .payment-card-box {
+    padding: 11px;
+    margin-bottom: 12px;
+    border-radius: 11px;
+  }
+
+  .payment-card-number {
+    font-size: 0.96rem;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+    word-break: break-all;
+  }
+
+  .payment-bank-value {
+    font-size: 0.8rem;
+  }
+
+  .withdraw-balance-bar {
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    font-size: 0.76rem;
+  }
+
+  .withdraw-balance-bar strong {
+    font-size: 0.88rem;
+  }
+
+  .payment-form {
+    gap: 10px;
+  }
+
+  .payment-label {
+    font-size: 0.64rem;
+  }
+
+  .payment-input {
+    padding: 8px 10px;
+    font-size: 0.84rem;
+    border-radius: 9px;
+  }
+
+  .receipt-upload-zone {
+    padding: 10px;
+    font-size: 0.75rem;
+    gap: 7px;
+  }
+
+  .promo-row {
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .promo-input-wrap {
+    min-width: 0;
+    padding: 0 8px;
+    gap: 6px;
+  }
+
+  .promo-input {
+    padding: 8px 0;
+    min-width: 0;
+  }
+
+  .promo-apply-btn {
+    padding: 0 10px;
+    font-size: 0.7rem;
+  }
+
+  .paytable-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .paytable-item {
+    padding: 9px;
+    gap: 10px;
+    border-radius: 11px;
+  }
+
+  .paytable-item img {
+    width: 40px;
+    height: 40px;
+  }
+
+  .return-game-btn {
+    min-width: 180px;
+    padding: 10px 20px;
+    font-size: 0.82rem;
+  }
+
+  /* Lucky Jet Mobile */
+  .fullscreen-game-view > .game-screen {
+    padding: 8px 10px 16px;
+    gap: 10px;
+  }
+
+  .jet-canvas-wrap {
+    height: 220px;
+  }
+
+  .jet-control-panel {
+    padding: 12px;
+    gap: 10px;
+    border-radius: 16px;
+  }
+
+  .jet-main-btn {
+    padding: 12px;
+    font-size: 0.88rem;
   }
 }
