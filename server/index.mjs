@@ -179,8 +179,8 @@ async function notifyAdminsNewDeposit(dep, receiptBuffer, receiptFilename) {
   const replyMarkup = {
     inline_keyboard: [
       [
-        { text: 'Təsdiqlə', callback_data: `dep_approve_${dep.id}` },
-        { text: 'İmtina et', callback_data: `dep_reject_${dep.id}` },
+        { text: 'Qəbul et', callback_data: `dep_approve_${dep.id}` },
+        { text: 'Ləğv et', callback_data: `dep_reject_${dep.id}` },
       ],
     ],
   };
@@ -220,8 +220,8 @@ async function notifyAdminsNewWithdraw(wdr) {
   const replyMarkup = {
     inline_keyboard: [
       [
-        { text: 'Ödənildi (Təsdiq)', callback_data: `wdr_approve_${wdr.id}` },
-        { text: 'İmtina et', callback_data: `wdr_reject_${wdr.id}` },
+        { text: 'Qəbul et', callback_data: `wdr_approve_${wdr.id}` },
+        { text: 'Ləğv et', callback_data: `wdr_reject_${wdr.id}` },
       ],
     ],
   };
@@ -338,8 +338,8 @@ async function handleTelegramUpdate(update) {
             ? {
                 inline_keyboard: [
                   [
-                    { text: 'Təsdiqlə', callback_data: `dep_approve_${dep.id}` },
-                    { text: 'İmtina et', callback_data: `dep_reject_${dep.id}` },
+                    { text: 'Qəbul et', callback_data: `dep_approve_${dep.id}` },
+                    { text: 'Ləğv et', callback_data: `dep_reject_${dep.id}` },
                   ],
                 ],
               }
@@ -383,8 +383,8 @@ async function handleTelegramUpdate(update) {
             ? {
                 inline_keyboard: [
                   [
-                    { text: 'Ödənildi (Təsdiq)', callback_data: `wdr_approve_${wdr.id}` },
-                    { text: 'İmtina et', callback_data: `wdr_reject_${wdr.id}` },
+                    { text: 'Qəbul et', callback_data: `wdr_approve_${wdr.id}` },
+                    { text: 'Ləğv et', callback_data: `wdr_reject_${wdr.id}` },
                   ],
                 ],
               }
@@ -413,14 +413,28 @@ async function handleTelegramUpdate(update) {
       const isApprove = data.startsWith('dep_approve_');
       const id = Number(data.split('_')[2]);
       const dep = store.deposits.find((d) => d.id === id);
+      const messageId = cb.message?.message_id;
+
+      // Immediately remove inline buttons from the message
+      if (messageId) {
+        await tgCall('editMessageReplyMarkup', {
+          chat_id: chatId,
+          message_id: messageId,
+          reply_markup: { inline_keyboard: [] },
+        });
+      }
+
       if (!dep) return;
       dep.status = isApprove ? 'APPROVED' : 'REJECTED';
       dep.updatedAt = new Date().toISOString();
       saveStore();
-      await sendAdminMenu(
-        chatId,
-        `Depozit #${dep.id} (${dep.amount.toFixed(2)} AZN) → ${isApprove ? 'TƏSDİQLƏNDİ' : 'İMTİNA EDİLDİ'}.`
-      );
+
+      await tgCall('sendMessage', {
+        chat_id: chatId,
+        text: isApprove
+          ? `Qəbul etdiniz — Depozit #${dep.id} (+${dep.amount.toFixed(2)} AZN)`
+          : `Ləğv etdiniz — Depozit #${dep.id} (${dep.amount.toFixed(2)} AZN)`,
+      });
       return;
     }
 
@@ -428,14 +442,28 @@ async function handleTelegramUpdate(update) {
       const isApprove = data.startsWith('wdr_approve_');
       const id = Number(data.split('_')[2]);
       const wdr = store.withdrawals.find((w) => w.id === id);
+      const messageId = cb.message?.message_id;
+
+      // Immediately remove inline buttons from the message
+      if (messageId) {
+        await tgCall('editMessageReplyMarkup', {
+          chat_id: chatId,
+          message_id: messageId,
+          reply_markup: { inline_keyboard: [] },
+        });
+      }
+
       if (!wdr) return;
       wdr.status = isApprove ? 'APPROVED' : 'REJECTED';
       wdr.updatedAt = new Date().toISOString();
       saveStore();
-      await sendAdminMenu(
-        chatId,
-        `Çıxarış #${wdr.id} (${wdr.amount.toFixed(2)} AZN) → ${isApprove ? 'ÖDƏNİLDİ' : 'İMTİNA EDİLDİ'}.`
-      );
+
+      await tgCall('sendMessage', {
+        chat_id: chatId,
+        text: isApprove
+          ? `Qəbul etdiniz — Çıxarış #${wdr.id} (${wdr.amount.toFixed(2)} AZN)`
+          : `Ləğv etdiniz — Çıxarış #${wdr.id} (${wdr.amount.toFixed(2)} AZN)`,
+      });
       return;
     }
   }
@@ -545,8 +573,8 @@ const server = http.createServer(async (req, res) => {
       const receiptDataUrl = typeof body.receiptDataUrl === 'string' ? body.receiptDataUrl : '';
       const receiptName = String(body.receiptName || 'receipt.jpg').slice(0, 80);
 
-      if (!Number.isFinite(amount) || amount <= 0) {
-        sendJson(res, 400, { ok: false, error: 'Düzgün depozit məbləği daxil edin.' });
+      if (!Number.isFinite(amount) || amount < 10) {
+        sendJson(res, 400, { ok: false, error: 'Minimum depozit məbləği 10 AZN-dir.' });
         return;
       }
 

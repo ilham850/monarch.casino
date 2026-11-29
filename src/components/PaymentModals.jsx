@@ -16,16 +16,73 @@ const DEFAULT_PAYMENT = {
   bankName: 'UNİBANK',
 };
 
+const MIN_DEPOSIT_AZN = 10;
+
 function formatCardGroups(num) {
   const digits = String(num || '').replace(/\D/g, '').slice(0, 16);
   return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+}
+
+/**
+ * Safely parses HTTP response without throwing "Unexpected token ... is not valid JSON"
+ */
+async function parseJsonSafe(res) {
+  const rawText = await res.text();
+  try {
+    return JSON.parse(rawText);
+  } catch {
+    return {
+      ok: false,
+      error:
+        res.status === 404
+          ? 'API xidməti tapılmadı. Zəhmət olmasa server parametrlərini yoxlayın.'
+          : 'Serverdən düzgün cavab alınmadı. Zəhmət olmasa bir az sonra yenidən cəhd edin.',
+    };
+  }
+}
+
+/**
+ * Compresses receipt photo in the browser (max 1080px, JPEG 0.78) so uploads are fast
+ * and always stay well under serverless payload limits.
+ */
+function compressReceiptImage(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!dataUrl || !file.type.startsWith('image/')) {
+        resolve(dataUrl);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1080;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const scale = maxDim / Math.max(width, height);
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    };
+    reader.onerror = () => resolve('');
+    reader.readAsDataURL(file);
+  });
 }
 
 export function DepositModal({ clientId, onClose }) {
   const [payment, setPayment] = useState(DEFAULT_PAYMENT);
   const [copied, setCopied] = useState(false);
 
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(String(MIN_DEPOSIT_AZN));
   const [note, setNote] = useState('');
   const [receiptFile, setReceiptFile] = useState(null);
   const [receiptDataUrl, setReceiptDataUrl] = useState('');
@@ -35,13 +92,12 @@ export function DepositModal({ clientId, onClose }) {
   const [promoMsg, setPromoMsg] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState(null); // { type: 'ok' | 'err', text: string }
+  const [feedback, setFeedback] = useState(null);
 
-  // Fetch latest card & bank configured via @monarchcasinoadn_bot
   useEffect(() => {
     let active = true;
     fetch('/api/payment-settings')
-      .then((r) => r.json())
+      .then((r) => parseJsonSafe(r))
       .then((data) => {
         if (active && data?.ok) {
           setPayment({
@@ -63,17 +119,12 @@ export function DepositModal({ clientId, onClose }) {
     setTimeout(() => setCopied(false), 1800);
   }
 
-  function handleFileChange(e) {
+  async function handleFileChange(e) {
     const file = e.target.files?.[0];
     if (!file) return;
     setReceiptFile(file);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setReceiptDataUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    const compressed = await compressReceiptImage(file);
+    setReceiptDataUrl(compressed);
   }
 
   function handleApplyPromo() {
@@ -91,8 +142,9 @@ export function DepositModal({ clientId, onClose }) {
   async function handleSubmit(e) {
     e.preventDefault();
     const numAmount = Number(amount);
-    if (!Number.isFinite(numAmount) || numAmount <= 0) {
-      setFeedback({ type: 'err', text: 'Zəhmət olmasa düzgün məbləğ daxil edin.' });
+
+    if (!Number.isFinite(numAmount) || numAmount < MIN_DEPOSIT_AZN) {
+      setFeedback({ type: 'err', text: 'Minimum depozit məbləği 10 AZN-dir.' });
       return;
     }
     if (!receiptDataUrl) {
@@ -115,7 +167,7 @@ export function DepositModal({ clientId, onClose }) {
           receiptName: receiptFile?.name || 'receipt.jpg',
         }),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok || !data.ok) {
         throw new Error(data.error || 'Sorğu göndərilmədi.');
       }
@@ -123,7 +175,7 @@ export function DepositModal({ clientId, onClose }) {
         type: 'ok',
         text: `Depozit sorğunuz (#${data.deposit.id}) adminə göndərildi. Təsdiqləndikdən sonra balansınız avtomatik yenilənəcək.`,
       });
-      setAmount('');
+      setAmount(String(MIN_DEPOSIT_AZN));
       setNote('');
       setReceiptFile(null);
       setReceiptDataUrl('');
@@ -167,16 +219,15 @@ export function DepositModal({ clientId, onClose }) {
           </div>
         </div>
 
-        <form className="payment-form" onSubmit={handleSubmit}>
-          {/* Amount & Note + Receipt Upload */}
+        <form className="payment-form" onSubmit={handleSubmit} noValidate>
           <div className="payment-field">
-            <label className="payment-label">MƏBLƏĞ (AZN)</label>
+            <label className="payment-label">MƏBLƏĞ (AZN) — MİNİMUM 10 AZN</label>
             <input
               type="number"
-              min="1"
-              step="0.01"
-              className="payment-input"
-              placeholder="Məs: 20"
+              min={MIN_DEPOSIT_AZN}
+              step="1"
+              className="payment-input font-mono"
+              placeholder="Minimum 10 AZN"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               required
@@ -224,7 +275,11 @@ export function DepositModal({ clientId, onClose }) {
                   onChange={(e) => setPromoInput(e.target.value)}
                 />
               </div>
-              <button type="button" className="outline-btn promo-apply-btn" onClick={handleApplyPromo}>
+              <button
+                type="button"
+                className="outline-btn promo-apply-btn"
+                onClick={handleApplyPromo}
+              >
                 Tətbiq et
               </button>
             </div>
@@ -300,7 +355,7 @@ export function WithdrawModal({ clientId, balance, onDeductWithdraw, onClose }) 
           amount: numAmount,
         }),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok || !data.ok) {
         throw new Error(data.error || 'Sorğu göndərilmədi.');
       }
@@ -340,7 +395,7 @@ export function WithdrawModal({ clientId, balance, onDeductWithdraw, onClose }) 
           <strong className="font-mono">{balance.toFixed(2)} AZN</strong>
         </div>
 
-        <form className="payment-form" onSubmit={handleSubmit}>
+        <form className="payment-form" onSubmit={handleSubmit} noValidate>
           <div className="payment-field">
             <label className="payment-label">KARTIN 16 RƏQƏMİ *</label>
             <div className="promo-input-wrap">

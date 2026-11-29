@@ -14,12 +14,20 @@ import SplashLoader from './components/SplashLoader';
 import { DepositModal, WithdrawModal } from './components/PaymentModals';
 import { soundEngine } from './engine/soundEngine';
 
-const STORAGE_BALANCE_KEY = 'monarch_casino_balance_v1';
+const STORAGE_BALANCE_KEY = 'monarch_casino_balance_v2';
 const STORAGE_MUTED_KEY = 'monarch_casino_muted_v1';
 const STORAGE_CLIENT_ID_KEY = 'monarch_casino_client_id_v1';
-const STORAGE_PROCESSED_TX_KEY = 'monarch_casino_processed_tx_v1';
-const INITIAL_BALANCE = 1000.0;
+const STORAGE_PROCESSED_TX_KEY = 'monarch_casino_processed_tx_v2';
+const INITIAL_BALANCE = 0.0;
 const SUPPORT_TELEGRAM_URL = 'https://t.me/egotavanrent';
+
+// Clean up any legacy demo balance keys from older versions
+try {
+  localStorage.removeItem('monarch_casino_balance_v1');
+  localStorage.removeItem('monarch_casino_wager_v1');
+} catch {
+  // Ignore storage errors
+}
 
 function getOrCreateClientId() {
   let id = localStorage.getItem(STORAGE_CLIENT_ID_KEY);
@@ -43,6 +51,7 @@ export default function App() {
   const [muted, setMuted] = useState(() => localStorage.getItem(STORAGE_MUTED_KEY) === 'true');
   const [paymentModal, setPaymentModal] = useState(null); // null | 'deposit' | 'withdraw'
   const [isLoadingSplash, setIsLoadingSplash] = useState(true);
+  const [toastMsg, setToastMsg] = useState('');
 
   const processedTxRef = useRef(
     new Set(JSON.parse(localStorage.getItem(STORAGE_PROCESSED_TX_KEY) || '[]'))
@@ -57,33 +66,45 @@ export default function App() {
     localStorage.setItem(STORAGE_MUTED_KEY, String(muted));
   }, [muted]);
 
-  // Sync admin-approved deposits & admin-rejected withdrawal refunds automatically
+  // Sync admin-approved deposits & admin-rejected withdrawal refunds every 3 seconds + on tab focus
   useEffect(() => {
     let active = true;
     const syncTx = async () => {
       try {
-        const res = await fetch(`/api/client-requests?clientId=${encodeURIComponent(clientId)}`);
+        const res = await fetch(
+          `/api/client-requests?clientId=${encodeURIComponent(clientId)}&_t=${Date.now()}`,
+          { cache: 'no-store' }
+        );
         if (!res.ok) return;
-        const data = await res.json();
+        const rawText = await res.text();
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          return;
+        }
         if (!active || !data?.ok) return;
 
-        let balanceDelta = 0;
+        let approvedDepositDelta = 0;
+        let refundedWithdrawDelta = 0;
         let changed = false;
 
         for (const dep of data.deposits || []) {
+          const st = String(dep.status || '').toLowerCase();
           const txKey = `dep_approved_${dep.id}`;
-          if (dep.status === 'APPROVED' && !processedTxRef.current.has(txKey)) {
+          if (st === 'approved' && !processedTxRef.current.has(txKey)) {
             processedTxRef.current.add(txKey);
-            balanceDelta += Number(dep.amount) || 0;
+            approvedDepositDelta += Number(dep.amount) || 0;
             changed = true;
           }
         }
 
         for (const wdr of data.withdrawals || []) {
+          const st = String(wdr.status || '').toLowerCase();
           const txKey = `wdr_rejected_${wdr.id}`;
-          if (wdr.status === 'REJECTED' && !processedTxRef.current.has(txKey)) {
+          if (st === 'rejected' && !processedTxRef.current.has(txKey)) {
             processedTxRef.current.add(txKey);
-            balanceDelta += Number(wdr.amount) || 0;
+            refundedWithdrawDelta += Number(wdr.amount) || 0;
             changed = true;
           }
         }
@@ -93,20 +114,36 @@ export default function App() {
             STORAGE_PROCESSED_TX_KEY,
             JSON.stringify(Array.from(processedTxRef.current))
           );
-          if (balanceDelta > 0) {
-            setBalance((prev) => Number((prev + balanceDelta).toFixed(2)));
+          const totalDelta = Number((approvedDepositDelta + refundedWithdrawDelta).toFixed(2));
+          if (totalDelta > 0) {
+            setBalance((prev) => Number((prev + totalDelta).toFixed(2)));
+            if (approvedDepositDelta > 0) {
+              setToastMsg(
+                `Depozitiniz qəbul edildi! +${approvedDepositDelta.toFixed(2)} AZN balansınıza əlavə olundu.`
+              );
+              setTimeout(() => setToastMsg(''), 6000);
+            }
           }
         }
       } catch {
-        // Backend offline — ignore silently
+        // Ignore transient network errors
       }
     };
 
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') syncTx();
+    };
+
     syncTx();
-    const interval = setInterval(syncTx, 5000);
+    const interval = setInterval(syncTx, 3000);
+    window.addEventListener('focus', syncTx);
+    document.addEventListener('visibilitychange', handleVisibility);
+
     return () => {
       active = false;
       clearInterval(interval);
+      window.removeEventListener('focus', syncTx);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [clientId]);
 
@@ -123,6 +160,28 @@ export default function App() {
       {isLoadingSplash && <SplashLoader onComplete={() => setIsLoadingSplash(false)} />}
 
       {/* Persistent VIP Header */}
+      {toastMsg && (
+        <div
+          role="status"
+          style={{
+            position: 'fixed',
+            top: 78,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 120,
+            padding: '12px 20px',
+            borderRadius: 12,
+            background: 'linear-gradient(180deg, rgba(16, 185, 129, 0.96) 0%, rgba(5, 150, 105, 0.98) 100%)',
+            border: '1px solid #86efac',
+            color: '#022c22',
+            fontWeight: 800,
+            fontSize: '0.86rem',
+            boxShadow: '0 12px 32px rgba(0, 0, 0, 0.55)',
+          }}
+        >
+          {toastMsg}
+        </div>
+      )}
       <header className="vip-header">
         <div className="vip-header-inner">
           <button

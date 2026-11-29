@@ -1,6 +1,13 @@
 import fs from 'node:fs';
 
 const TMP_STORE_PATH = '/tmp/monarch_casino_store.json';
+const KV_KEY = 'monarch_casino_store_v1';
+
+function getKvConfig() {
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '';
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
+  return url && token ? { url: url.replace(/\/$/, ''), token } : null;
+}
 
 function getDefaultStore() {
   return {
@@ -13,15 +20,40 @@ function getDefaultStore() {
   };
 }
 
-export function readVercelStore() {
+function normalizeStore(parsed) {
+  const def = getDefaultStore();
+  return {
+    ...def,
+    ...(parsed || {}),
+    payment: { ...def.payment, ...(parsed?.payment || {}) },
+    deposits: Array.isArray(parsed?.deposits) ? parsed.deposits : [],
+    withdrawals: Array.isArray(parsed?.withdrawals) ? parsed.withdrawals : [],
+  };
+}
+
+export async function readVercelStore() {
+  const kv = getKvConfig();
+  if (kv) {
+    try {
+      const res = await fetch(`${kv.url}/get/${KV_KEY}`, {
+        headers: { Authorization: `Bearer ${kv.token}` },
+      });
+      const json = await res.json();
+      if (json && typeof json.result === 'string' && json.result) {
+        return normalizeStore(JSON.parse(json.result));
+      }
+      if (json && json.result && typeof json.result === 'object') {
+        return normalizeStore(json.result);
+      }
+    } catch (err) {
+      console.error('KV read error:', err.message);
+    }
+  }
+
   try {
     if (fs.existsSync(TMP_STORE_PATH)) {
       const parsed = JSON.parse(fs.readFileSync(TMP_STORE_PATH, 'utf8'));
-      return {
-        ...getDefaultStore(),
-        ...parsed,
-        payment: { ...getDefaultStore().payment, ...(parsed.payment || {}) },
-      };
+      return normalizeStore(parsed);
     }
   } catch {
     // Ignore read error
@@ -29,11 +61,29 @@ export function readVercelStore() {
   return getDefaultStore();
 }
 
-export function writeVercelStore(store) {
+export async function writeVercelStore(store) {
+  const payload = JSON.stringify(store);
+
+  const kv = getKvConfig();
+  if (kv) {
+    try {
+      await fetch(`${kv.url}/set/${KV_KEY}`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${kv.token}`,
+          'Content-Type': 'application/json',
+        },
+        body: payload,
+      });
+    } catch (err) {
+      console.error('KV write error:', err.message);
+    }
+  }
+
   try {
-    fs.writeFileSync(TMP_STORE_PATH, JSON.stringify(store), 'utf8');
+    fs.writeFileSync(TMP_STORE_PATH, payload, 'utf8');
   } catch {
-    // Ignore write error in restricted tmp
+    // Ignore tmp write error
   }
 }
 

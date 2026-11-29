@@ -17,7 +17,7 @@ export default async function handler(req, res) {
   const body = await parseRequestBody(req);
 
   const amount = Number(body.amount);
-  const clientId = String(body.clientId || 'guest').slice(0, 64);
+  const clientId = String(body.clientId || 'guest').slice(0, 32);
   const promoCode = String(body.promoCode || '').trim().slice(0, 40);
   const note = String(body.note || '').trim().slice(0, 240);
   const receiptDataUrl = typeof body.receiptDataUrl === 'string' ? body.receiptDataUrl : '';
@@ -27,25 +27,29 @@ export default async function handler(req, res) {
     return res.status(400).json({ ok: false, error: 'Minimum depozit məbləği 10 AZN-dir.' });
   }
 
-  const store = readVercelStore();
+  const store = await readVercelStore();
   const depId = Math.floor(100000 + Math.random() * 900000);
+  const amountFixed = Number(amount.toFixed(2));
+  const amountCents = Math.round(amountFixed * 100);
   const targetCard = store.payment.cardNumber;
   const targetBank = store.payment.bankName;
 
   const dep = {
     id: depId,
+    requestId: `DEP-${depId}`,
     clientId,
-    amount: Number(amount.toFixed(2)),
+    amount: amountFixed,
     promoCode,
     note,
     targetCard,
     targetBank,
-    status: 'PENDING',
+    status: 'pending',
     createdAt: new Date().toISOString(),
   };
 
   store.deposits.push(dep);
-  writeVercelStore(store);
+  if (store.deposits.length > 200) store.deposits = store.deposits.slice(-200);
+  await writeVercelStore(store);
 
   const caption = [
     `YENİ DEPOZİT SORĞUSU #${depId}`,
@@ -58,11 +62,12 @@ export default async function handler(req, res) {
     `Vaxt: ${new Date().toISOString()}`,
   ].join('\n');
 
+  // Compact callback_data carries id + clientId + amountCents (always <= 64 bytes)
   const replyMarkup = {
     inline_keyboard: [
       [
-        { text: 'Qəbul et', callback_data: `dep_approve_${depId}` },
-        { text: 'Ləğv et', callback_data: `dep_reject_${depId}` },
+        { text: 'Qəbul et', callback_data: `da|${depId}|${clientId}|${amountCents}` },
+        { text: 'Ləğv et', callback_data: `dr|${depId}|${clientId}|${amountCents}` },
       ],
     ],
   };

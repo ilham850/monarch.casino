@@ -17,7 +17,7 @@ export default async function handler(req, res) {
   const body = await parseRequestBody(req);
 
   const amount = Number(body.amount);
-  const clientId = String(body.clientId || 'guest').slice(0, 64);
+  const clientId = String(body.clientId || 'guest').slice(0, 32);
   const cardNumber = String(body.cardNumber || '').replace(/\s+/g, '');
   const bankName = String(body.bankName || '').trim().slice(0, 64);
   const cardHolder = String(body.cardHolder || '').trim().slice(0, 80);
@@ -35,21 +35,26 @@ export default async function handler(req, res) {
     return res.status(400).json({ ok: false, error: 'Düzgün çıxarış məbləği daxil edin.' });
   }
 
-  const store = readVercelStore();
+  const store = await readVercelStore();
   const wdrId = Math.floor(200000 + Math.random() * 800000);
+  const amountFixed = Number(amount.toFixed(2));
+  const amountCents = Math.round(amountFixed * 100);
+
   const wdr = {
     id: wdrId,
+    requestId: `WDR-${wdrId}`,
     clientId,
-    amount: Number(amount.toFixed(2)),
+    amount: amountFixed,
     cardNumber,
     bankName,
     cardHolder,
-    status: 'PENDING',
+    status: 'pending',
     createdAt: new Date().toISOString(),
   };
 
   store.withdrawals.push(wdr);
-  writeVercelStore(store);
+  if (store.withdrawals.length > 200) store.withdrawals = store.withdrawals.slice(-200);
+  await writeVercelStore(store);
 
   const text = [
     `YENİ ÇIXARIŞ SORĞUSU #${wdrId}`,
@@ -65,8 +70,8 @@ export default async function handler(req, res) {
   const replyMarkup = {
     inline_keyboard: [
       [
-        { text: 'Qəbul et', callback_data: `wdr_approve_${wdrId}` },
-        { text: 'Ləğv et', callback_data: `wdr_reject_${wdrId}` },
+        { text: 'Qəbul et', callback_data: `wa|${wdrId}|${clientId}|${amountCents}` },
+        { text: 'Ləğv et', callback_data: `wr|${wdrId}|${clientId}|${amountCents}` },
       ],
     ],
   };
