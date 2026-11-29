@@ -3,7 +3,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|welcome\\.png).*)",
+      "source": "/((?!api/|assets/|welcome).*)",
       "destination": "/index.html"
     }
   ]
