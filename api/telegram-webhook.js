@@ -1,9 +1,19 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   getStorageMode,
   parseRequestBody,
   readVercelStore,
   writeVercelStore,
 } from './_store.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const LOCAL_BANNER_CANDIDATES = [
+  path.join(__dirname, '_welcome.png'),
+  path.join(process.cwd(), 'public', 'welcome.png'),
+  path.join(process.cwd(), 'public', 'assets', 'branding', 'welcome.png'),
+];
 
 const WELCOME_CAPTION = [
   '*👑 MONARCH CASINO-ya Xoş Gəlmisiniz! 👑*',
@@ -72,29 +82,41 @@ export default async function handler(req, res) {
 
     if (chatId && /^\/start(?:@\w+)?(?:\s|$)/i.test(text)) {
       const siteUrl = resolveSiteUrl(req);
-      const bannerUrl =
-        process.env.WELCOME_BANNER_URL || `${siteUrl}/assets/branding/welcome.png`;
       const replyMarkup = {
         inline_keyboard: [[{ text: '🎮 OYUNA BAŞLA', url: siteUrl }]],
       };
 
-      const photoRes = await tg(botToken, 'sendPhoto', {
-        chat_id: chatId,
-        photo: bannerUrl,
-        caption: WELCOME_CAPTION,
-        parse_mode: 'Markdown',
-        reply_markup: replyMarkup,
-      });
+      try {
+        let buffer = null;
+        for (const candidate of LOCAL_BANNER_CANDIDATES) {
+          if (fs.existsSync(candidate)) {
+            buffer = fs.readFileSync(candidate);
+            break;
+          }
+        }
+        if (!buffer) throw new Error('Local welcome.png not found');
 
-      console.log('[MONARCH:WEBHOOK] /start welcome sent:', {
-        chatId,
-        siteUrl,
-        bannerUrl,
-        ok: Boolean(photoRes?.ok),
-        error: photoRes?.ok ? null : photoRes?.description || 'unknown',
-      });
+        const form = new FormData();
+        form.append('chat_id', String(chatId));
+        form.append('caption', WELCOME_CAPTION);
+        form.append('parse_mode', 'Markdown');
+        form.append('reply_markup', JSON.stringify(replyMarkup));
+        form.append('photo', new Blob([buffer], { type: 'image/png' }), 'welcome.png');
 
-      if (!photoRes?.ok) {
+        const photoHttp = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
+          method: 'POST',
+          body: form,
+        });
+        const photoRes = await photoHttp.json().catch(() => null);
+        if (!photoHttp.ok || !photoRes?.ok) {
+          throw new Error(photoRes?.description || `Telegram sendPhoto HTTP ${photoHttp.status}`);
+        }
+        console.log('[MONARCH:WEBHOOK] /start sendPhoto succeeded (local file):', { chatId });
+      } catch (photoErr) {
+        console.error('[MONARCH:WEBHOOK] /start sendPhoto failed, falling back to sendMessage:', {
+          chatId,
+          error: photoErr?.message || String(photoErr),
+        });
         await tg(botToken, 'sendMessage', {
           chat_id: chatId,
           text: WELCOME_CAPTION,
