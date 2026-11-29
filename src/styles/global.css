@@ -3368,3 +3368,63 @@ input {
     font-size: 0.88rem;
   }
 }
+
+
+/* ===== TIGHT VERTICAL SLOT LAYOUT FOR MOBILE & TELEGRAM MINI APP ===== */
+.fullscreen-game-view,
+.slot-fullscreen-shell {
+  height: 100dvh;
+  max-height: 100dvh;
+  height: var(--tg-viewport-stable-height, 100dvh);
+  max-height: var(--tg-viewport-stable-height, 100dvh);
+  overflow: hidden;
+}
+
+@media (max-width: 640px) {
+  .slot-fullscreen-shell {
+    justify-content: flex-start;
+  }
+
+  .slot-stage-area {
+    flex: 0 1 auto;
+    justify-content: flex-start;
+    padding: 4px 8px 6px;
+    gap: 5px;
+  }
+
+  .slot-status-strip {
+    margin-top: 0;
+    padding: 4px 8px;
+  }
+
+  .slot-fullscreen-board {
+    flex: 0 0 auto;
+    height: clamp(215px, 38dvh, 300px);
+    max-height: 300px;
+  }
+
+  .slot-hud-bottom {
+    margin-top: 4px;
+    margin-bottom: 18px;
+    padding: 10px 14px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 0 0 16px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .slot-stage-area {
+    padding: 4px 6px 6px;
+    gap: 4px;
+  }
+
+  .slot-fullscreen-board {
+    height: clamp(195px, 35dvh, 265px);
+    max-height: 265px;
+  }
+
+  .slot-hud-bottom {
+    margin-top: 4px;
+    margin-bottom: 18px;
+    padding: 9px 12px calc(22px + env(safe-area-inset-bottom, 0px));
+  }
+}
