@@ -91,9 +91,9 @@ export default function App() {
 
         for (const dep of data.deposits || []) {
           const st = String(dep.status || '').toLowerCase();
-          const txKey = `dep_approved_${dep.id}`;
-          if (st === 'approved' && !processedTxRef.current.has(txKey)) {
-            processedTxRef.current.add(txKey);
+          const reqKey = `dep_approved_${dep.requestId || dep.id}`;
+          if (st === 'approved' && !processedTxRef.current.has(reqKey)) {
+            processedTxRef.current.add(reqKey);
             approvedDepositDelta += Number(dep.amount) || 0;
             changed = true;
           }
@@ -101,9 +101,9 @@ export default function App() {
 
         for (const wdr of data.withdrawals || []) {
           const st = String(wdr.status || '').toLowerCase();
-          const txKey = `wdr_rejected_${wdr.id}`;
-          if (st === 'rejected' && !processedTxRef.current.has(txKey)) {
-            processedTxRef.current.add(txKey);
+          const reqKey = `wdr_rejected_${wdr.requestId || wdr.id}`;
+          if (st === 'rejected' && !processedTxRef.current.has(reqKey)) {
+            processedTxRef.current.add(reqKey);
             refundedWithdrawDelta += Number(wdr.amount) || 0;
             changed = true;
           }
@@ -116,7 +116,11 @@ export default function App() {
           );
           const totalDelta = Number((approvedDepositDelta + refundedWithdrawDelta).toFixed(2));
           if (totalDelta > 0) {
-            setBalance((prev) => Number((prev + totalDelta).toFixed(2)));
+            setBalance((prev) => {
+              const next = Number((prev + totalDelta).toFixed(2));
+              localStorage.setItem(STORAGE_BALANCE_KEY, next.toFixed(2));
+              return next;
+            });
             if (approvedDepositDelta > 0) {
               setToastMsg(
                 `Depozitiniz qəbul edildi! +${approvedDepositDelta.toFixed(2)} AZN balansınıza əlavə olundu.`

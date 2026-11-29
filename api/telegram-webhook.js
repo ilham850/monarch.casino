@@ -1,4 +1,9 @@
-import { parseRequestBody, readVercelStore, writeVercelStore } from './_store.js';
+import {
+  getStorageMode,
+  parseRequestBody,
+  readVercelStore,
+  writeVercelStore,
+} from './_store.js';
 
 async function tg(botToken, method, payload) {
   if (!botToken) return null;
@@ -16,6 +21,13 @@ export default async function handler(req, res) {
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
   const update = await parseRequestBody(req);
 
+  console.log('[MONARCH:WEBHOOK] Incoming update:', {
+    hasCallback: Boolean(update?.callback_query),
+    hasMessage: Boolean(update?.message),
+    callbackData: update?.callback_query?.data || null,
+    storage: getStorageMode(),
+  });
+
   if (update?.callback_query) {
     const cb = update.callback_query;
     const chatId = cb.message?.chat?.id;
@@ -24,7 +36,6 @@ export default async function handler(req, res) {
 
     await tg(botToken, 'answerCallbackQuery', { callback_query_id: cb.id });
 
-    // Supports compact format: da|id|clientId|amountCents, dr|..., wa|..., wr|...
     let isDeposit = false;
     let isApprove = false;
     let id = 0;
@@ -48,6 +59,7 @@ export default async function handler(req, res) {
       isApprove = data.includes('_approve_');
       id = Number(data.split('_')[2]);
     } else {
+      console.log('[MONARCH:WEBHOOK] Ignored unknown callback:', data);
       return res.status(200).json({ ok: true });
     }
 
@@ -55,26 +67,36 @@ export default async function handler(req, res) {
     const list = isDeposit ? store.deposits : store.withdrawals;
     let item = list.find((x) => x.id === id);
 
-    // Even if container was cold-started, reconstruct the approved/rejected record from callback_data!
+    const nextStatus = isApprove ? 'approved' : 'rejected';
+    const requestId = `${isDeposit ? 'DEP' : 'WDR'}-${id}`;
+
     if (!item && cbClientId && cbAmount > 0) {
       item = {
         id,
-        requestId: `${isDeposit ? 'DEP' : 'WDR'}-${id}`,
+        requestId,
         clientId: cbClientId,
         amount: Number(cbAmount.toFixed(2)),
-        status: isApprove ? 'approved' : 'rejected',
+        status: nextStatus,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
       list.push(item);
     } else if (item) {
-      item.status = isApprove ? 'approved' : 'rejected';
+      item.requestId = item.requestId || requestId;
+      item.status = nextStatus;
       item.updatedAt = new Date().toISOString();
     }
 
     await writeVercelStore(store);
 
-    // Immediately remove inline buttons & confirm to admin
+    console.log('[MONARCH:WEBHOOK] Decision persisted:', {
+      requestId,
+      clientId: item?.clientId || cbClientId,
+      amount: item?.amount || cbAmount,
+      status: nextStatus,
+      storage: getStorageMode(),
+    });
+
     if (chatId && messageId) {
       await tg(botToken, 'editMessageReplyMarkup', {
         chat_id: chatId,
@@ -85,8 +107,8 @@ export default async function handler(req, res) {
       await tg(botToken, 'sendMessage', {
         chat_id: chatId,
         text: isApprove
-          ? `Qəbul etdiniz (#${id}${item ? ` — ${item.amount.toFixed(2)} AZN` : ''})`
-          : `Ləğv etdiniz (#${id}${item ? ` — ${item.amount.toFixed(2)} AZN` : ''})`,
+          ? `Qəbul etdiniz (${requestId}${item ? ` — +${item.amount.toFixed(2)} AZN` : ''})`
+          : `Ləğv etdiniz (${requestId}${item ? ` — ${item.amount.toFixed(2)} AZN` : ''})`,
       });
     }
   }

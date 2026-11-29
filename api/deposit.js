@@ -1,5 +1,6 @@
 import {
   getAdminChatIds,
+  getStorageMode,
   parseRequestBody,
   readVercelStore,
   writeVercelStore,
@@ -29,6 +30,7 @@ export default async function handler(req, res) {
 
   const store = await readVercelStore();
   const depId = Math.floor(100000 + Math.random() * 900000);
+  const requestId = `DEP-${depId}`;
   const amountFixed = Number(amount.toFixed(2));
   const amountCents = Math.round(amountFixed * 100);
   const targetCard = store.payment.cardNumber;
@@ -36,7 +38,7 @@ export default async function handler(req, res) {
 
   const dep = {
     id: depId,
-    requestId: `DEP-${depId}`,
+    requestId,
     clientId,
     amount: amountFixed,
     promoCode,
@@ -51,9 +53,19 @@ export default async function handler(req, res) {
   if (store.deposits.length > 200) store.deposits = store.deposits.slice(-200);
   await writeVercelStore(store);
 
+  console.log('[MONARCH:DEPOSIT] Created:', {
+    requestId,
+    clientId,
+    amount: amountFixed,
+    status: dep.status,
+    storage: getStorageMode(),
+    adminCount: adminIds.length,
+  });
+
   const caption = [
     `YENİ DEPOZİT SORĞUSU #${depId}`,
     '────────────────────',
+    `Sorğu ID: ${requestId}`,
     `Məbləğ: ${dep.amount.toFixed(2)} AZN`,
     `Promokod: ${promoCode || 'Yoxdur'}`,
     `Qeyd: ${note || 'Yoxdur'}`,
@@ -62,7 +74,6 @@ export default async function handler(req, res) {
     `Vaxt: ${new Date().toISOString()}`,
   ].join('\n');
 
-  // Compact callback_data carries id + clientId + amountCents (always <= 64 bytes)
   const replyMarkup = {
     inline_keyboard: [
       [
@@ -81,15 +92,16 @@ export default async function handler(req, res) {
 
     for (const chatId of adminIds) {
       try {
+        let tgRes;
         if (receiptBuffer) {
           const form = new FormData();
           form.append('chat_id', chatId);
           form.append('caption', caption);
           form.append('reply_markup', JSON.stringify(replyMarkup));
           form.append('photo', new Blob([receiptBuffer], { type: 'image/jpeg' }), receiptName);
-          await fetch(`${tgBase}/sendPhoto`, { method: 'POST', body: form });
+          tgRes = await fetch(`${tgBase}/sendPhoto`, { method: 'POST', body: form });
         } else {
-          await fetch(`${tgBase}/sendMessage`, {
+          tgRes = await fetch(`${tgBase}/sendMessage`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -99,10 +111,18 @@ export default async function handler(req, res) {
             }),
           });
         }
+        const tgData = await tgRes.json().catch(() => ({}));
+        console.log('[MONARCH:DEPOSIT] Telegram notify:', {
+          chatId,
+          ok: tgData.ok,
+          error: tgData.description || null,
+        });
       } catch (err) {
-        console.error('Telegram deposit notify error:', err.message);
+        console.error('[MONARCH:DEPOSIT] Telegram notify error:', err.message);
       }
     }
+  } else {
+    console.warn('[MONARCH:DEPOSIT] Missing TELEGRAM_BOT_TOKEN or TELEGRAM_ADMIN_CHAT_ID');
   }
 
   return res.status(200).json({ ok: true, deposit: dep });
