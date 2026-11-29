@@ -1,15 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   ChevronDown,
   Coins,
-  Info,
+  HelpCircle,
+  Home,
   Play,
-  Repeat,
   Square,
   Trophy,
   X,
-  Zap,
 } from 'lucide-react';
 import {
   BET_OPTIONS,
@@ -542,16 +540,30 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
   const primaryDisabled = phase === 'IDLE' && balance < totalBet;
 
   return (
-    <div className="game-screen">
-      {/* Top Bar */}
-      <div className="game-topbar">
-        <button type="button" className="back-btn" onClick={handleBackClick}>
-          <ArrowLeft size={16} />
-          <span>Lobbiyə qayıt</span>
-        </button>
+    <div
+      className="slot-fullscreen-shell"
+      style={{
+        background: theme.cabinetBg,
+      }}
+    >
+      {/* Top HUD Bar: Left = ? Info/Paytable + Game Name | Right = Balance, TOTAL BET, UDUŞ */}
+      <div className="slot-hud-top">
+        <div className="slot-hud-left">
+          <button
+            type="button"
+            className="slot-help-btn"
+            onClick={() => {
+              soundEngine.click();
+              setActiveModal('paytable');
+            }}
+            aria-label="Info və Paytable"
+            title="Info / Paytable"
+          >
+            <HelpCircle size={22} />
+          </button>
 
-        <div className="slot-title-plate">
           <h1
+            className="slot-hud-title"
             style={
               theme.titleGradient
                 ? {
@@ -564,33 +576,33 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
           >
             {game.name}
           </h1>
-          <span className="section-count">{game.volatility} VOLATILITY</span>
         </div>
 
-        <button
-          type="button"
-          className="outline-btn"
-          onClick={() => {
-            soundEngine.click();
-            setActiveModal('paytable');
-          }}
-        >
-          <Info size={16} />
-          <span>INFO / PAYTABLE</span>
-        </button>
+        <div className="slot-hud-stats">
+          <div className="slot-hud-stat slot-hud-stat-balance">
+            <span className="slot-hud-label">BALANS</span>
+            <span className="slot-hud-val">{balance.toFixed(2)} AZN</span>
+          </div>
+
+          <div className="slot-hud-stat">
+            <span className="slot-hud-label">TOTAL BET</span>
+            <span className="slot-hud-val slot-hud-bet-val">{totalBet.toFixed(2)} AZN</span>
+          </div>
+
+          <div className={`slot-hud-stat ${displayedWinCredits > 0 ? 'slot-hud-win-active' : ''}`}>
+            <span className="slot-hud-label">UDUŞ</span>
+            <span
+              className={`slot-hud-val ${displayedWinCredits > 0 ? 'win-highlight' : ''}`}
+            >
+              {displayedWin.toFixed(2)} AZN
+            </span>
+          </div>
+        </div>
       </div>
 
-      {/* Main Slot Cabinet (Unique Per-Game Theme) */}
-      <div
-        className="slot-cabinet"
-        style={{
-          background: theme.cabinetBg,
-          borderColor: theme.cabinetBorder || `${game.accent}99`,
-          boxShadow: `0 24px 64px rgba(0, 0, 0, 0.7), 0 0 46px ${theme.cabinetGlow || 'rgba(245, 197, 66, 0.16)'}`,
-        }}
-      >
-        {/* Status Banner */}
-        <div className="cabinet-status-bar">
+      {/* Main Center Reel Stage (Full, Large, Single Clean Surface) */}
+      <div className="slot-stage-area">
+        <div className="slot-status-strip">
           <div
             className={`status-message ${
               lastResult?.isBigWin && phase !== 'IDLE' && phase !== 'SPINNING'
@@ -602,32 +614,10 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
           >
             {statusText}
           </div>
-
-          <div className="status-badges">
-            {theme.highlightSymbol && (
-              <span
-                className="featured-symbol-badge"
-                style={{
-                  borderColor: theme.highlightAccent,
-                  color: theme.highlightAccent,
-                }}
-              >
-                <SymbolImage
-                  gameId={game.id}
-                  symbolId={theme.highlightSymbol}
-                  className="featured-badge-img"
-                />
-                <span>{theme.highlightLabel}</span>
-              </span>
-            )}
-            <span>100 KR = 1 AZN</span>
-            <span>•</span>
-            <span>{activeLines} / 20 LINES</span>
-          </div>
         </div>
 
         {/* 3x5 Reel Board with Side Payline Numbers */}
-        <div className="reel-board-wrapper">
+        <div className="reel-board-wrapper slot-fullscreen-board">
           <div className="line-rail">
             {LEFT_LINE_IDS.map((id) => {
               const isActive = id <= activeLines;
@@ -753,8 +743,8 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
 
         {/* Win Breakdown Pills */}
         {hasVisibleWinHighlight && lastResult && (
-          <div className="win-breakdown">
-            {lastResult.winningLines.map((wl, idx) => {
+          <div className="win-breakdown slot-win-breakdown-compact">
+            {lastResult.winningLines.map((wl) => {
               const isCurrentStep =
                 phase === 'WIN_COUNTING' &&
                 winStepsRef.current[countingStepIndex]?.lineId === wl.lineId;
@@ -765,7 +755,7 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
                 >
                   <SymbolImage gameId={game.id} symbolId={wl.symbolId} alt={wl.symbolId} />
                   <span>
-                    Xətt {wl.lineId} ({wl.count}x): +{wl.payout.toFixed(2)} AZN ({wl.credits} kr)
+                    Xətt {wl.lineId} ({wl.count}x): +{wl.payout.toFixed(2)} AZN
                   </span>
                 </div>
               );
@@ -787,19 +777,61 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
                 <SymbolImage gameId={game.id} symbolId="scatter" alt="Scatter" />
                 <span>
                   Scatter ({lastResult.scatterWin.count}x): +
-                  {lastResult.scatterWin.payout.toFixed(2)} AZN ({lastResult.scatterWin.credits} kr)
+                  {lastResult.scatterWin.payout.toFixed(2)} AZN
                 </span>
               </div>
             )}
           </div>
         )}
+      </div>
 
-        {/* Controls Deck: SELECT LINE, SELECT BET, TOTAL BET, WIN, MAX BET & SPIN/STOP/TAKE */}
-        <div className="slot-controls-deck">
-          {/* LINES selector trigger */}
+      {/* Bottom Control Bar: Left = Home | Center = Round SPIN | Right = Compact LINES & BET */}
+      <div className="slot-hud-bottom">
+        <div className="slot-bottom-left">
           <button
             type="button"
-            className="control-box control-box-btn"
+            className="slot-home-btn"
+            onClick={handleBackClick}
+            aria-label="Ana menyuya qayıt"
+            title="Ana menyu"
+          >
+            <Home size={22} />
+          </button>
+        </div>
+
+        <div className="slot-bottom-center">
+          <button
+            type="button"
+            className={`spin-circle-btn ${
+              isStopMode ? 'spin-btn-stop' : isTakeMode ? 'spin-btn-take' : ''
+            }`}
+            onClick={handlePrimaryButton}
+            disabled={primaryDisabled}
+            aria-label={isStopMode ? 'STOP' : isTakeMode ? 'TAKE' : 'SPIN'}
+          >
+            {isStopMode ? (
+              <>
+                <Square size={18} fill="currentColor" />
+                <span>STOP</span>
+              </>
+            ) : isTakeMode ? (
+              <>
+                <Coins size={20} />
+                <span>TAKE</span>
+              </>
+            ) : (
+              <>
+                <Play size={22} fill="currentColor" />
+                <span>SPIN</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        <div className="slot-bottom-right">
+          <button
+            type="button"
+            className="slot-mini-btn"
             onClick={() => {
               if (controlsLocked) return;
               soundEngine.click();
@@ -807,17 +839,16 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
             }}
             disabled={controlsLocked}
           >
-            <span className="control-label">LINES</span>
-            <span className="control-value control-select-val">
-              <span>{activeLines}</span>
-              <ChevronDown size={15} className="control-chevron" />
+            <span className="slot-mini-label">LINES</span>
+            <span className="slot-mini-val">
+              {activeLines}
+              <ChevronDown size={12} />
             </span>
           </button>
 
-          {/* BET selector trigger */}
           <button
             type="button"
-            className="control-box control-box-btn"
+            className="slot-mini-btn"
             onClick={() => {
               if (controlsLocked) return;
               soundEngine.click();
@@ -825,119 +856,11 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
             }}
             disabled={controlsLocked}
           >
-            <span className="control-label">BET</span>
-            <span className="control-value control-select-val">
-              <span>{bet}</span>
-              <ChevronDown size={15} className="control-chevron" />
+            <span className="slot-mini-label">BET</span>
+            <span className="slot-mini-val">
+              {bet}
+              <ChevronDown size={12} />
             </span>
-          </button>
-
-          {/* TOTAL BET */}
-          <div className="control-box">
-            <span className="control-label">TOTAL BET</span>
-            <span className="control-value" style={{ color: '#fde68a' }}>
-              {totalBet.toFixed(2)} AZN
-            </span>
-            <span className="control-sub-credits">{totalBetCredits} kredit</span>
-          </div>
-
-          {/* WIN */}
-          <div className={`control-box ${displayedWinCredits > 0 ? 'win-box-active' : ''}`}>
-            <span className="control-label">WIN</span>
-            <span className={`control-value ${displayedWinCredits > 0 ? 'win-highlight' : ''}`}>
-              {displayedWin.toFixed(2)} AZN
-            </span>
-            <span className="control-sub-credits">{displayedWinCredits} kredit</span>
-          </div>
-
-          {/* MAX BET + DYNAMIC PRIMARY ACTION (SPIN / STOP / TAKE) */}
-          <div className="spin-action-group">
-            <button
-              type="button"
-              className="max-bet-btn"
-              onClick={handleMaxBet}
-              disabled={controlsLocked}
-            >
-              <Zap size={16} />
-              <span>MAX BET</span>
-            </button>
-
-            <button
-              type="button"
-              className={`spin-btn ${
-                isStopMode ? 'spin-btn-stop' : isTakeMode ? 'spin-btn-take' : ''
-              }`}
-              onClick={handlePrimaryButton}
-              disabled={primaryDisabled}
-            >
-              {isStopMode ? (
-                <>
-                  <Square size={18} fill="currentColor" />
-                  <span>STOP</span>
-                </>
-              ) : isTakeMode ? (
-                <>
-                  <Coins size={20} />
-                  <span>TAKE</span>
-                </>
-              ) : (
-                <>
-                  <Play size={20} fill="currentColor" />
-                  <span>SPIN</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Bottom Utility Bar */}
-        <div className="quick-lines-bar">
-          <div className="quick-chips">
-            <button
-              type="button"
-              className="quick-chip"
-              onClick={() => {
-                soundEngine.click();
-                setActiveModal('line');
-              }}
-              disabled={controlsLocked}
-            >
-              SELECT LINE ({activeLines})
-            </button>
-            <button
-              type="button"
-              className="quick-chip"
-              onClick={() => {
-                soundEngine.click();
-                setActiveModal('bet');
-              }}
-              disabled={controlsLocked}
-            >
-              SELECT BET ({bet})
-            </button>
-            <button
-              type="button"
-              className="quick-chip"
-              onClick={() => {
-                soundEngine.click();
-                setActiveModal('paytable');
-              }}
-            >
-              INFO / PAYTABLE
-            </button>
-          </div>
-
-          <button
-            type="button"
-            className={`quick-chip ${autoSpin ? 'active' : ''}`}
-            onClick={() => {
-              soundEngine.click();
-              setAutoSpin((prev) => !prev);
-            }}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-          >
-            <Repeat size={13} />
-            <span>{autoSpin ? 'AUTO SPIN: AKTİV' : 'AUTO SPIN'}</span>
           </button>
         </div>
       </div>

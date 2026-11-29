@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Crown, Flame, Play, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
+import { Play, Sparkles } from 'lucide-react';
 import { GAMES, SYMBOLS } from '../data/games.js';
 import { soundEngine } from '../engine/soundEngine.js';
 import SymbolImage from './SymbolImage.jsx';
@@ -13,66 +13,8 @@ export default function Lobby({ onSelectGame }) {
     return GAMES;
   }, [filter]);
 
-  const luckyJetGame = GAMES.find((g) => g.id === 'lucky-jet');
-  const monarchSlot = GAMES.find((g) => g.id === 'monarch-777');
-
   return (
-    <div>
-      {/* VIP Hero Banner */}
-      <section className="lobby-hero">
-        <div>
-          <div className="hero-badge">
-            <Crown size={14} />
-            <span>VIP ROYAL CASINO LOBBY</span>
-          </div>
-
-          <h1 className="hero-heading">
-            MONARCH CASINO — KLASSİK 20 XƏTTLİ SLOTLAR &amp; LUCKY JET
-          </h1>
-
-          <p className="hero-desc">
-            9 klassik 3x5 (20 lines) yüksək volatillikli slot oyunu və canlı çarpanlı Lucky Jet
-            crash arenası bir platformada. Səliqəli VIP interfeys, ani fırlatma və real vaxt
-            uduş hesablaması.
-          </p>
-
-          <div className="hero-actions">
-            <button
-              type="button"
-              className="gold-btn"
-              onClick={() => {
-                soundEngine.click();
-                onSelectGame(monarchSlot);
-              }}
-            >
-              <Play size={16} fill="currentColor" />
-              <span>Monarch 777 Oyna</span>
-            </button>
-
-            <button
-              type="button"
-              className="outline-btn"
-              onClick={() => {
-                soundEngine.click();
-                onSelectGame(luckyJetGame);
-              }}
-            >
-              <TrendingUp size={16} />
-              <span>Lucky Jet Arenası</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="hero-brand-stage">
-          <img
-            src="/assets/branding/logo.png"
-            alt="MONARCH CASINO"
-            className="hero-logo-large"
-            draggable={false}
-          />
-        </div>
-      </section>
-
+    <div className="lobby-clean">
       {/* Lobby Toolbar & Filter Tabs */}
       <div className="lobby-toolbar">
         <div className="section-heading">
@@ -179,36 +121,6 @@ export default function Lobby({ onSelectGame }) {
             </button>
           );
         })}
-      </div>
-
-      {/* Info Strip */}
-      <div
-        style={{
-          marginTop: 28,
-          padding: '16px 20px',
-          borderRadius: 16,
-          background: 'rgba(11, 22, 51, 0.72)',
-          border: '1px solid rgba(245, 197, 66, 0.2)',
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 14,
-          fontSize: '0.8rem',
-          color: '#cbd5e1',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <ShieldCheck size={18} color="#f5c542" />
-          <span>
-            <strong>MONARCH CASINO VIP:</strong> Qeydiyyatsız sürətli depozit, çıxarış və 24/7
-            Telegram dəstəyi.
-          </span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#fde68a' }}>
-          <Flame size={16} />
-          <span>9 Slot Oyunu + 1 Lucky Jet Crash</span>
-        </div>
       </div>
     </div>
   );

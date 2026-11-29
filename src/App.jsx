@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowDownCircle,
   ArrowUpCircle,
+  Cloud,
   Send,
   Volume2,
   VolumeX,
@@ -19,7 +20,7 @@ const STORAGE_MUTED_KEY = 'monarch_casino_muted_v1';
 const STORAGE_CLIENT_ID_KEY = 'monarch_casino_client_id_v1';
 const STORAGE_PROCESSED_TX_KEY = 'monarch_casino_processed_tx_v2';
 const INITIAL_BALANCE = 0.0;
-const SUPPORT_TELEGRAM_URL = 'https://t.me/egotavanrent';
+const TELEGRAM_BOT_URL = 'https://t.me/monarchcasinogame_bot';
 
 // Clean up any legacy demo balance keys from older versions
 try {
@@ -50,7 +51,11 @@ export default function App() {
   const [activeGame, setActiveGame] = useState(null);
   const [muted, setMuted] = useState(() => localStorage.getItem(STORAGE_MUTED_KEY) === 'true');
   const [paymentModal, setPaymentModal] = useState(null); // null | 'deposit' | 'withdraw'
-  const [isLoadingSplash, setIsLoadingSplash] = useState(true);
+  const [splashState, setSplashState] = useState({
+    visible: true,
+    key: 0,
+    subtitle: 'Platforma hazırlanır...',
+  });
   const [toastMsg, setToastMsg] = useState('');
 
   const processedTxRef = useRef(
@@ -159,23 +164,45 @@ export default function App() {
     setBalance((prev) => Number((prev + amount).toFixed(2)));
   }
 
-  return (
-    <div className="app-shell">
-      {isLoadingSplash && <SplashLoader onComplete={() => setIsLoadingSplash(false)} />}
+  function handleSelectGame(game) {
+    setActiveGame(game);
+    setSplashState((prev) => ({
+      visible: true,
+      key: prev.key + 1,
+      subtitle: `${game.name} açılır...`,
+    }));
+  }
 
-      {/* Persistent VIP Header */}
+  function handleExitGame() {
+    soundEngine.click();
+    setActiveGame(null);
+  }
+
+  return (
+    <div className={`app-shell ${activeGame ? 'in-game-mode' : ''}`}>
+      {/* 5-Second MONARCH CASINO Logo + Name Splash Screen (Site Load & Game Launch) */}
+      {splashState.visible && (
+        <SplashLoader
+          key={splashState.key}
+          durationMs={5000}
+          subtitle={splashState.subtitle}
+          onComplete={() => setSplashState((prev) => ({ ...prev, visible: false }))}
+        />
+      )}
+
       {toastMsg && (
         <div
           role="status"
           style={{
             position: 'fixed',
-            top: 78,
+            top: 16,
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 120,
             padding: '12px 20px',
             borderRadius: 12,
-            background: 'linear-gradient(180deg, rgba(16, 185, 129, 0.96) 0%, rgba(5, 150, 105, 0.98) 100%)',
+            background:
+              'linear-gradient(180deg, rgba(16, 185, 129, 0.96) 0%, rgba(5, 150, 105, 0.98) 100%)',
             border: '1px solid #86efac',
             color: '#022c22',
             fontWeight: 800,
@@ -186,140 +213,118 @@ export default function App() {
           {toastMsg}
         </div>
       )}
-      <header className="vip-header">
-        <div className="vip-header-inner">
-          <button
-            type="button"
-            className="brand-btn"
-            onClick={() => {
-              soundEngine.click();
-              setActiveGame(null);
-            }}
-          >
-            <div className="brand-logo-wrap">
-              <img
-                src="/assets/branding/logo.png"
-                alt="MONARCH CASINO"
-                className="brand-logo-img"
-                draggable={false}
-              />
-            </div>
-            <div className="brand-text">
-              <span className="brand-title">MONARCH CASINO</span>
-              <span className="brand-subtitle">VIP ROYAL GAMING</span>
-            </div>
-          </button>
 
-          <div className="header-controls">
-            <div className="stat-pill">
-              <Wallet size={17} color="#f5c542" />
-              <div>
-                <span className="stat-pill-label">BALANS</span>
-                <span className="stat-pill-value">{balance.toFixed(2)} AZN</span>
+      {/* Lobby View (Header + Games + Cloud Telegram Footer) */}
+      {!activeGame ? (
+        <>
+          <header className="vip-header">
+            <div className="vip-header-stacked">
+              {/* Row 1: Centered Logo + MONARCH CASINO side-by-side at matching scale */}
+              <div className="header-brand-row">
+                <div className="header-brand-center">
+                  <img
+                    src="/assets/branding/logo.png"
+                    alt="MONARCH CASINO"
+                    className="header-brand-logo"
+                    draggable={false}
+                  />
+                  <span className="header-brand-name">MONARCH CASINO</span>
+                </div>
+
+                <button
+                  type="button"
+                  className="icon-btn header-mute-btn"
+                  onClick={() => setMuted((prev) => !prev)}
+                  aria-label={muted ? 'Səsi aç' : 'Səsi bağla'}
+                  title={muted ? 'Səsi aç' : 'Səsi bağla'}
+                >
+                  {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+                </button>
+              </div>
+
+              {/* Row 2: Left = Balance, Right = Deposit & Withdraw */}
+              <div className="header-wallet-row">
+                <div className="stat-pill header-balance-pill">
+                  <Wallet size={17} color="#f5c542" />
+                  <div className="balance-text-group">
+                    <span className="stat-pill-label">Balans</span>
+                    <span className="stat-pill-value">{balance.toFixed(2)} AZN</span>
+                  </div>
+                </div>
+
+                <div className="header-payment-actions">
+                  <button
+                    type="button"
+                    className="gold-btn header-action-btn"
+                    onClick={() => {
+                      soundEngine.click();
+                      setPaymentModal('deposit');
+                    }}
+                  >
+                    <ArrowDownCircle size={15} />
+                    <span>Depozit</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="outline-btn header-action-btn"
+                    onClick={() => {
+                      soundEngine.click();
+                      setPaymentModal('withdraw');
+                    }}
+                  >
+                    <ArrowUpCircle size={15} />
+                    <span>Çıxarış</span>
+                  </button>
+                </div>
               </div>
             </div>
+          </header>
 
-            <button
-              type="button"
-              className="gold-btn"
-              onClick={() => {
-                soundEngine.click();
-                setPaymentModal('deposit');
-              }}
-            >
-              <ArrowDownCircle size={15} />
-              <span>DEPOZİT</span>
-            </button>
+          <main className="main-content">
+            <Lobby onSelectGame={handleSelectGame} />
+          </main>
 
-            <button
-              type="button"
-              className="outline-btn header-withdraw-btn"
-              onClick={() => {
-                soundEngine.click();
-                setPaymentModal('withdraw');
-              }}
-            >
-              <ArrowUpCircle size={15} />
-              <span>ÇIXARIŞ</span>
-            </button>
-
-            <a
-              href={SUPPORT_TELEGRAM_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="telegram-support-btn"
-              title="Telegram Dəstək (@egotavanrent)"
-            >
-              <Send size={15} />
-              <span>Dəstək</span>
-            </a>
-
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={() => setMuted((prev) => !prev)}
-              aria-label={muted ? 'Səsi aç' : 'Səsi bağla'}
-              title={muted ? 'Səsi aç' : 'Səsi bağla'}
-            >
-              {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="main-content">
-        {!activeGame ? (
-          <Lobby onSelectGame={setActiveGame} />
-        ) : activeGame.type === 'crash' ? (
-          <LuckyJetGame
-            balance={balance}
-            onDeductBet={handleDeductBet}
-            onCreditWin={handleCreditWin}
-            onBack={() => {
-              soundEngine.click();
-              setActiveGame(null);
-            }}
-          />
-        ) : (
-          <SlotGame
-            game={activeGame}
-            balance={balance}
-            onDeductBet={handleDeductBet}
-            onCreditWin={handleCreditWin}
-            onBack={() => {
-              soundEngine.click();
-              setActiveGame(null);
-            }}
-          />
-        )}
-      </main>
-
-      {/* Footer */}
-      <footer className="vip-footer">
-        <div className="vip-footer-inner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <img
-              src="/assets/branding/logo.png"
-              alt="MONARCH CASINO"
-              style={{ width: 28, height: 28, objectFit: 'contain' }}
+          {/* Bottom Cloud Telegram Button */}
+          <footer className="vip-footer">
+            <div className="vip-footer-cloud-wrap">
+              <a
+                href={TELEGRAM_BOT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="telegram-cloud-btn"
+                title="MONARCH CASINO Telegram"
+              >
+                <span className="telegram-cloud-icon-wrap" aria-hidden="true">
+                  <Cloud size={26} className="telegram-cloud-bg" />
+                  <Send size={12} className="telegram-cloud-plane" />
+                </span>
+                <span className="telegram-cloud-label">Telegram</span>
+              </a>
+            </div>
+          </footer>
+        </>
+      ) : (
+        /* Fullscreen Dedicated Game View (No Deposit/Withdraw Header, No Double Frame) */
+        <div className="fullscreen-game-view">
+          {activeGame.type === 'crash' ? (
+            <LuckyJetGame
+              balance={balance}
+              onDeductBet={handleDeductBet}
+              onCreditWin={handleCreditWin}
+              onBack={handleExitGame}
             />
-            <span className="font-display" style={{ color: '#fde68a', fontWeight: 700 }}>
-              MONARCH CASINO
-            </span>
-          </div>
-
-          <a
-            href={SUPPORT_TELEGRAM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="telegram-support-link"
-          >
-            <Send size={14} />
-            <span>Telegram Dəstək: @egotavanrent</span>
-          </a>
+          ) : (
+            <SlotGame
+              game={activeGame}
+              balance={balance}
+              onDeductBet={handleDeductBet}
+              onCreditWin={handleCreditWin}
+              onBack={handleExitGame}
+            />
+          )}
         </div>
-      </footer>
+      )}
 
       {/* Account-Free Deposit & Withdraw Modals */}
       {paymentModal === 'deposit' && (
