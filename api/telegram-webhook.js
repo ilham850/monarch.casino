@@ -75,60 +75,6 @@ export default async function handler(req, res) {
     storage: getStorageMode(),
   });
 
-  if (update?.message) {
-    const msg = update.message;
-    const chatId = msg.chat?.id;
-    const text = (msg.text || '').trim();
-
-    if (chatId && /^\/start(?:@\w+)?(?:\s|$)/i.test(text)) {
-      const siteUrl = resolveSiteUrl(req);
-      const replyMarkup = {
-        inline_keyboard: [[{ text: '🎮 OYUNA BAŞLA', url: siteUrl }]],
-      };
-
-      try {
-        let buffer = null;
-        for (const candidate of LOCAL_BANNER_CANDIDATES) {
-          if (fs.existsSync(candidate)) {
-            buffer = fs.readFileSync(candidate);
-            break;
-          }
-        }
-        if (!buffer) throw new Error('Local welcome.png not found');
-
-        const form = new FormData();
-        form.append('chat_id', String(chatId));
-        form.append('caption', WELCOME_CAPTION);
-        form.append('parse_mode', 'Markdown');
-        form.append('reply_markup', JSON.stringify(replyMarkup));
-        form.append('photo', new Blob([buffer], { type: 'image/png' }), 'welcome.png');
-
-        const photoHttp = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
-          method: 'POST',
-          body: form,
-        });
-        const photoRes = await photoHttp.json().catch(() => null);
-        if (!photoHttp.ok || !photoRes?.ok) {
-          throw new Error(photoRes?.description || `Telegram sendPhoto HTTP ${photoHttp.status}`);
-        }
-        console.log('[MONARCH:WEBHOOK] /start sendPhoto succeeded (local file):', { chatId });
-      } catch (photoErr) {
-        console.error('[MONARCH:WEBHOOK] /start sendPhoto failed, falling back to sendMessage:', {
-          chatId,
-          error: photoErr?.message || String(photoErr),
-        });
-        await tg(botToken, 'sendMessage', {
-          chat_id: chatId,
-          text: WELCOME_CAPTION,
-          parse_mode: 'Markdown',
-          reply_markup: replyMarkup,
-        });
-      }
-
-      return res.status(200).json({ ok: true });
-    }
-  }
-
   if (update?.callback_query) {
     const cb = update.callback_query;
     const chatId = cb.message?.chat?.id;

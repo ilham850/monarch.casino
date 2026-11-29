@@ -93,24 +93,31 @@ async function sendWelcomePhotoFromDisk(botToken, chatId, caption, replyMarkup) 
   return data;
 }
 
+const DEFAULT_GAME_BOT_TOKEN = '8965163903:AAHJIfcHlBLTMn8bhsiJpydvphayXnsw2Co';
+
 export default async function handler(req, res) {
   const botToken =
     process.env.GAME_BOT_TOKEN ||
     process.env.TELEGRAM_GAME_BOT_TOKEN ||
-    process.env.TELEGRAM_BOT_TOKEN;
+    DEFAULT_GAME_BOT_TOKEN;
 
   if (req.method !== 'POST') {
     return res.status(200).json({
       ok: true,
       bot: 'monarchcasinogame_bot',
       configured: Boolean(botToken),
+      tokenSource: process.env.GAME_BOT_TOKEN
+        ? 'GAME_BOT_TOKEN'
+        : process.env.TELEGRAM_GAME_BOT_TOKEN
+          ? 'TELEGRAM_GAME_BOT_TOKEN'
+          : 'game-bot-default',
       hasLocalBanner: Boolean(readLocalBannerBuffer()),
     });
   }
 
   if (!botToken) {
-    console.error('[MONARCH:GAME-BOT] Missing GAME_BOT_TOKEN / TELEGRAM_BOT_TOKEN env var');
-    return res.status(200).json({ ok: false, error: 'Missing bot token' });
+    console.error('[MONARCH:GAME-BOT] Missing GAME_BOT_TOKEN env var');
+    return res.status(200).json({ ok: false, error: 'Missing GAME_BOT_TOKEN' });
   }
 
   const update = await parseRequestBody(req);
