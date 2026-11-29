@@ -1,0 +1,13 @@
+{
+  "payment": {
+    "cardNumber": "5243754450595705",
+    "bankName": "UNİBANK"
+  },
+  "adminChatIds": [
+    8733923443
+  ],
+  "nextDepositId": 1001,
+  "nextWithdrawId": 2001,
+  "deposits": [],
+  "withdrawals": []
+}
