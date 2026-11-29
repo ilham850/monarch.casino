@@ -150,7 +150,7 @@ async function tgSendPhotoBuffer(chatId, buffer, filename, caption, replyMarkup,
 
 async function sendWelcomePost(chatId) {
   const replyMarkup = {
-    inline_keyboard: [[{ text: '🎮 OYUNA BAŞLA', url: SITE_URL }]],
+    inline_keyboard: [[{ text: '🎮 OYUNA BAŞLA', web_app: { url: SITE_URL } }]],
   };
 
   if (fs.existsSync(WELCOME_BANNER_PATH)) {
