@@ -21,6 +21,7 @@ class SoundEngine {
     this.probingCache = new Map();
     this.activeAudios = new Set();
     this.spinAudio = null;
+    this.takeAudio = null;
   }
 
   ensureContext() {
@@ -41,6 +42,7 @@ class SoundEngine {
     this.muted = Boolean(muted);
     if (this.muted) {
       this.slotSpinStop();
+      this.slotTakeStop();
       this.activeAudios.forEach((audio) => {
         try {
           audio.pause();
@@ -185,6 +187,38 @@ class SoundEngine {
       this.spinAudio.pause();
       this.spinAudio.currentTime = 0;
       this.activeAudios.delete(this.spinAudio);
+    } catch {
+      // Ignore stop errors
+    }
+  }
+
+  slotTakeStart() {
+    if (this.muted || typeof Audio === 'undefined') return;
+    try {
+      this.slotSpinStop();
+      if (!this.takeAudio) {
+        this.takeAudio = new Audio(`${SLOT_BASE}/take.mp3`);
+        this.takeAudio.preload = 'auto';
+        this.takeAudio.volume = 0.78;
+      }
+      this.takeAudio.pause();
+      this.takeAudio.currentTime = 0;
+      this.activeAudios.add(this.takeAudio);
+      const playPromise = this.takeAudio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+    } catch {
+      // Never block win collection if audio fails
+    }
+  }
+
+  slotTakeStop() {
+    if (!this.takeAudio) return;
+    try {
+      this.takeAudio.pause();
+      this.takeAudio.currentTime = 0;
+      this.activeAudios.delete(this.takeAudio);
     } catch {
       // Ignore stop errors
     }

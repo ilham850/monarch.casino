@@ -123,6 +123,7 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
     return () => {
       clearTimersAndIntervals();
       soundEngine.slotSpinStop();
+      soundEngine.slotTakeStop();
       flushPendingWinIfAny();
     };
   }, [game.id]);
@@ -180,6 +181,7 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
   function handleBackClick() {
     clearTimersAndIntervals();
     soundEngine.slotSpinStop();
+    soundEngine.slotTakeStop();
     flushPendingWinIfAny();
     onBack();
   }
@@ -416,6 +418,7 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
     }
 
     clearTimersAndIntervals();
+    soundEngine.slotTakeStart();
     setPhase('TAKING');
     setStatusText('Uduş balansa köçürülür... (Sürətli götürmək üçün yenidən TAKE basın)');
 
@@ -430,7 +433,6 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
       pendingWinCreditsRef.current -= chunk;
       setDisplayedWinCredits(pendingWinCreditsRef.current);
       onCreditWin(Number((chunk / CREDITS_PER_AZN).toFixed(2)));
-      soundEngine.slotTakeTick();
 
       if (pendingWinCreditsRef.current <= 0) {
         finishTake();
@@ -447,6 +449,9 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
 
   function collectAllInstantly() {
     if (phaseRef.current !== 'TAKING' && phaseRef.current !== 'TAKE_READY') return;
+    if (phaseRef.current === 'TAKE_READY') {
+      soundEngine.slotTakeStart();
+    }
     clearTimersAndIntervals();
     if (pendingWinCreditsRef.current > 0) {
       const remAzn = Number((pendingWinCreditsRef.current / CREDITS_PER_AZN).toFixed(2));
@@ -459,7 +464,6 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
 
   function finishTake() {
     clearTimersAndIntervals();
-    soundEngine.slotTakeDone();
     setDisplayedWinCredits(0);
     setPhase('IDLE');
     setStatusText('Uduş balansa əlavə olundu — Növbəti fırlatma üçün SPIN basın');
