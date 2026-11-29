@@ -47,18 +47,22 @@ async function tg(botToken, method, payload) {
 }
 
 export default async function handler(req, res) {
+  const botToken =
+    process.env.GAME_BOT_TOKEN ||
+    process.env.TELEGRAM_GAME_BOT_TOKEN ||
+    process.env.TELEGRAM_BOT_TOKEN;
+
   if (req.method !== 'POST') {
     return res.status(200).json({
       ok: true,
       bot: 'monarchcasinogame_bot',
-      configured: Boolean(process.env.GAME_BOT_TOKEN || process.env.TELEGRAM_GAME_BOT_TOKEN),
+      configured: Boolean(botToken),
     });
   }
 
-  const botToken = process.env.GAME_BOT_TOKEN || process.env.TELEGRAM_GAME_BOT_TOKEN;
   if (!botToken) {
-    console.error('[MONARCH:GAME-BOT] Missing GAME_BOT_TOKEN environment variable');
-    return res.status(200).json({ ok: false, error: 'Missing GAME_BOT_TOKEN' });
+    console.error('[MONARCH:GAME-BOT] Missing GAME_BOT_TOKEN / TELEGRAM_BOT_TOKEN env var');
+    return res.status(200).json({ ok: false, error: 'Missing bot token' });
   }
 
   const update = await parseRequestBody(req);
@@ -73,10 +77,9 @@ export default async function handler(req, res) {
 
   if (chatId && /^\/start(?:@\w+)?(?:\s|$)/i.test(text)) {
     const siteUrl = resolveSiteUrl(req);
-    const bannerUrl =
-      process.env.WELCOME_BANNER_URL || `${siteUrl}/assets/branding/image_16.png`;
+    const bannerUrl = process.env.WELCOME_BANNER_URL || `${siteUrl}/welcome.png`;
     const replyMarkup = {
-      inline_keyboard: [[{ text: 'OYUNA BAŞLA', url: siteUrl }]],
+      inline_keyboard: [[{ text: '🎮 OYUNA BAŞLA', url: siteUrl }]],
     };
 
     const photoRes = await tg(botToken, 'sendPhoto', {

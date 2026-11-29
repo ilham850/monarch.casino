@@ -72,10 +72,9 @@ export default async function handler(req, res) {
 
     if (chatId && /^\/start(?:@\w+)?(?:\s|$)/i.test(text)) {
       const siteUrl = resolveSiteUrl(req);
-      const bannerUrl =
-        process.env.WELCOME_BANNER_URL || `${siteUrl}/assets/branding/image_16.png`;
+      const bannerUrl = process.env.WELCOME_BANNER_URL || `${siteUrl}/welcome.png`;
       const replyMarkup = {
-        inline_keyboard: [[{ text: 'OYUNA BAŞLA', url: siteUrl }]],
+        inline_keyboard: [[{ text: '🎮 OYUNA BAŞLA', url: siteUrl }]],
       };
 
       const photoRes = await tg(botToken, 'sendPhoto', {

@@ -36,14 +36,7 @@ const SITE_URL = (
   process.env.PUBLIC_SITE_URL ||
   'https://monarch-casino.vercel.app'
 ).replace(/\/+$/, '');
-const WELCOME_BANNER_PATH = path.join(
-  __dirname,
-  '..',
-  'public',
-  'assets',
-  'branding',
-  'image_16.png'
-);
+const WELCOME_BANNER_PATH = path.join(__dirname, '..', 'public', 'welcome.png');
 
 const WELCOME_CAPTION = [
   '*👑 MONARCH CASINO-ya Xoş Gəlmisiniz! 👑*',
@@ -157,7 +150,7 @@ async function tgSendPhotoBuffer(chatId, buffer, filename, caption, replyMarkup,
 
 async function sendWelcomePost(chatId) {
   const replyMarkup = {
-    inline_keyboard: [[{ text: 'OYUNA BAŞLA', url: SITE_URL }]],
+    inline_keyboard: [[{ text: '🎮 OYUNA BAŞLA', url: SITE_URL }]],
   };
 
   if (fs.existsSync(WELCOME_BANNER_PATH)) {
@@ -165,7 +158,7 @@ async function sendWelcomePost(chatId) {
     const res = await tgSendPhotoBuffer(
       chatId,
       bannerBuffer,
-      'image_16.png',
+      'welcome.png',
       WELCOME_CAPTION,
       replyMarkup,
       'Markdown'
@@ -173,8 +166,7 @@ async function sendWelcomePost(chatId) {
     if (res?.ok) return;
   }
 
-  const bannerUrl =
-    process.env.WELCOME_BANNER_URL || `${SITE_URL}/assets/branding/image_16.png`;
+  const bannerUrl = process.env.WELCOME_BANNER_URL || `${SITE_URL}/welcome.png`;
   const urlRes = await tgCall('sendPhoto', {
     chat_id: chatId,
     photo: bannerUrl,
