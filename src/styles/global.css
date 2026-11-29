@@ -2843,3 +2843,46 @@ input {
     font-size: 0.8rem;
   }
 }
+
+
+/* ===== IN-CELL WINNING PAYOUT NUMBER OVERLAY (COLUMN 0 FRUIT) ===== */
+.cell-win-amount {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 900;
+  font-size: clamp(1rem, 2.6vw, 1.85rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #fffbeb;
+  -webkit-text-stroke: 2px #1a0c00;
+  paint-order: stroke fill;
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.95),
+    0 0 12px rgba(245, 197, 66, 0.95),
+    0 0 22px rgba(254, 240, 138, 0.75);
+  animation: winAmountPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes winAmountPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 640px) {
+  .cell-win-amount {
+    font-size: clamp(0.85rem, 4.2vw, 1.25rem);
+    -webkit-text-stroke: 1.5px #1a0c00;
+  }
+}

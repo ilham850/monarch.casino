@@ -476,51 +476,83 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
     }
   }
 
-  // Compute highlighted cells & SVG paylines based on current phase
-  const { winningCellSet, scatterCellSet, winningLineIds, visiblePaylines } = useMemo(() => {
-    const winCells = new Set();
-    const scCells = new Set();
-    const winIds = new Set();
-    let linesToDraw = [];
+  // Compute highlighted cells, leftmost-cell win amounts & SVG paylines based on current phase
+  const { winningCellSet, scatterCellSet, winningLineIds, visiblePaylines, cellWinAmountMap } =
+    useMemo(() => {
+      const winCells = new Set();
+      const scCells = new Set();
+      const winIds = new Set();
+      const cellAmounts = new Map();
+      let linesToDraw = [];
 
-    const showWinVisuals =
-      lastResult &&
-      (phase === 'WIN_FLASH' ||
-        phase === 'WIN_COUNTING' ||
-        phase === 'TAKE_READY' ||
-        phase === 'TAKING');
+      const addCellAmount = (row, col, amount) => {
+        if (!Number.isFinite(amount) || amount <= 0) return;
+        const key = `${row}-${col}`;
+        const prev = cellAmounts.get(key) || 0;
+        cellAmounts.set(key, Number((prev + amount).toFixed(2)));
+      };
 
-    if (showWinVisuals) {
-      if (phase === 'WIN_COUNTING' && countingStepIndex >= 0 && winStepsRef.current[countingStepIndex]) {
-        // Highlight ONLY the currently counted line (or scatter)
-        const currentStep = winStepsRef.current[countingStepIndex];
-        if (currentStep.type === 'line') {
-          winIds.add(currentStep.lineId);
-          currentStep.cells.forEach((c) => winCells.add(`${c.row}-${c.col}`));
-          linesToDraw = [currentStep];
+      const pickLeftmostCell = (cells) => {
+        if (!cells || !cells.length) return null;
+        return cells.reduce((best, c) => {
+          if (!best) return c;
+          if (c.col < best.col) return c;
+          if (c.col === best.col && c.row < best.row) return c;
+          return best;
+        }, null);
+      };
+
+      const showWinVisuals =
+        lastResult &&
+        (phase === 'WIN_FLASH' ||
+          phase === 'WIN_COUNTING' ||
+          phase === 'TAKE_READY' ||
+          phase === 'TAKING');
+
+      if (showWinVisuals) {
+        if (
+          phase === 'WIN_COUNTING' &&
+          countingStepIndex >= 0 &&
+          winStepsRef.current[countingStepIndex]
+        ) {
+          // Highlight ONLY the currently counted line (or scatter)
+          const currentStep = winStepsRef.current[countingStepIndex];
+          if (currentStep.type === 'line') {
+            winIds.add(currentStep.lineId);
+            currentStep.cells.forEach((c) => winCells.add(`${c.row}-${c.col}`));
+            linesToDraw = [currentStep];
+            const firstCell = currentStep.cells.find((c) => c.col === 0) || currentStep.cells[0];
+            if (firstCell) addCellAmount(firstCell.row, firstCell.col, currentStep.payout);
+          } else {
+            currentStep.cells.forEach((c) => scCells.add(`${c.row}-${c.col}`));
+            const leftSc = pickLeftmostCell(currentStep.cells);
+            if (leftSc) addCellAmount(leftSc.row, leftSc.col, currentStep.payout);
+          }
         } else {
-          currentStep.cells.forEach((c) => scCells.add(`${c.row}-${c.col}`));
+          // WIN_FLASH, TAKE_READY, TAKING: highlight ALL winning lines & scatter simultaneously
+          lastResult.winningLines.forEach((wl) => {
+            winIds.add(wl.lineId);
+            wl.cells.forEach((c) => winCells.add(`${c.row}-${c.col}`));
+            const firstCell = wl.cells.find((c) => c.col === 0) || wl.cells[0];
+            if (firstCell) addCellAmount(firstCell.row, firstCell.col, wl.payout);
+          });
+          if (lastResult.scatterWin) {
+            lastResult.scatterWin.cells.forEach((c) => scCells.add(`${c.row}-${c.col}`));
+            const leftSc = pickLeftmostCell(lastResult.scatterWin.cells);
+            if (leftSc) addCellAmount(leftSc.row, leftSc.col, lastResult.scatterWin.payout);
+          }
+          linesToDraw = lastResult.winningLines;
         }
-      } else {
-        // WIN_FLASH, TAKE_READY, TAKING: highlight ALL winning lines & scatter simultaneously
-        lastResult.winningLines.forEach((wl) => {
-          winIds.add(wl.lineId);
-          wl.cells.forEach((c) => winCells.add(`${c.row}-${c.col}`));
-        });
-        if (lastResult.scatterWin) {
-          lastResult.scatterWin.cells.forEach((c) => scCells.add(`${c.row}-${c.col}`));
-        }
-        linesToDraw = lastResult.winningLines;
       }
-    }
 
-    return {
-      winningCellSet: winCells,
-      scatterCellSet: scCells,
-      winningLineIds: winIds,
-      visiblePaylines: linesToDraw,
-    };
-  }, [lastResult, phase, countingStepIndex]);
+      return {
+        winningCellSet: winCells,
+        scatterCellSet: scCells,
+        winningLineIds: winIds,
+        visiblePaylines: linesToDraw,
+        cellWinAmountMap: cellAmounts,
+      };
+    }, [lastResult, phase, countingStepIndex]);
 
   const hasVisibleWinHighlight = winningCellSet.size > 0 || scatterCellSet.size > 0;
 
@@ -653,6 +685,8 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
                   const isFeaturedSymbol =
                     theme.highlightSymbol && symbolId === theme.highlightSymbol && !isColSpinning;
 
+                  const cellPayout = cellWinAmountMap.get(cellKey);
+
                   return (
                     <div
                       key={cellKey}
@@ -680,6 +714,9 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
                         alt={sym.name}
                         className="reel-symbol-img"
                       />
+                      {cellPayout > 0 && (
+                        <span className="cell-win-amount">{cellPayout.toFixed(2)}</span>
+                      )}
                     </div>
                   );
                 })
@@ -740,49 +777,6 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
             })}
           </div>
         </div>
-
-        {/* Win Breakdown Pills */}
-        {hasVisibleWinHighlight && lastResult && (
-          <div className="win-breakdown slot-win-breakdown-compact">
-            {lastResult.winningLines.map((wl) => {
-              const isCurrentStep =
-                phase === 'WIN_COUNTING' &&
-                winStepsRef.current[countingStepIndex]?.lineId === wl.lineId;
-              return (
-                <div
-                  key={wl.lineId}
-                  className={`win-pill ${isCurrentStep ? 'win-pill-active' : ''}`}
-                >
-                  <SymbolImage gameId={game.id} symbolId={wl.symbolId} alt={wl.symbolId} />
-                  <span>
-                    Xətt {wl.lineId} ({wl.count}x): +{wl.payout.toFixed(2)} AZN
-                  </span>
-                </div>
-              );
-            })}
-            {lastResult.scatterWin && (
-              <div
-                className={`win-pill ${
-                  phase === 'WIN_COUNTING' &&
-                  winStepsRef.current[countingStepIndex]?.type === 'scatter'
-                    ? 'win-pill-active'
-                    : ''
-                }`}
-                style={{
-                  background: 'rgba(56, 189, 248, 0.16)',
-                  borderColor: 'rgba(56, 189, 248, 0.5)',
-                  color: '#bae6fd',
-                }}
-              >
-                <SymbolImage gameId={game.id} symbolId="scatter" alt="Scatter" />
-                <span>
-                  Scatter ({lastResult.scatterWin.count}x): +
-                  {lastResult.scatterWin.payout.toFixed(2)} AZN
-                </span>
-              </div>
-            )}
-          </div>
-        )}
       </div>
 
       {/* Bottom Control Bar: Left = Home | Center = Round SPIN | Right = Compact LINES & BET */}
