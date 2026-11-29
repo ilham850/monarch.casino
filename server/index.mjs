@@ -30,6 +30,33 @@ if (fs.existsSync(ENV_PATH)) {
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const PORT = Number(process.env.PORT || 3001);
 const TG_API = BOT_TOKEN ? `https://api.telegram.org/bot${BOT_TOKEN}` : '';
+const SITE_URL = (
+  process.env.SITE_URL ||
+  process.env.WEB_APP_URL ||
+  process.env.PUBLIC_SITE_URL ||
+  'https://monarch-casino.vercel.app'
+).replace(/\/+$/, '');
+const WELCOME_BANNER_PATH = path.join(
+  __dirname,
+  '..',
+  'public',
+  'assets',
+  'branding',
+  'image_16.png'
+);
+
+const WELCOME_CAPTION = [
+  '*👑 MONARCH CASINO-ya Xoş Gəlmisiniz! 👑*',
+  '',
+  'Hörmətli istifadəçi, platformamıza qoşulduğunuz üçün təşəkkür edirik!',
+  '',
+  'Royal təcrübəyə hazır olun: ən son slotlar, canlı kazino və böyük uduşlar sizi gözləyir.',
+  '',
+  '🚀 *Sürətli Depozit və Çıxarış:* Bütün bank kartları və elektron cüzdanlar (10 AZN-dən başlayaraq) dəstəklənir.',
+  '🛡️ *Təhlükəsiz və Ədalətli Oyun:* Bütün oyunlarımız lisenziyalıdır və ədalətli oyun standartlarına cavab verir.',
+  '',
+  'Aşağıdakı düyməyə basaraq birbaşa sayta keçid alın və ilk oyununuzu qeydiyyatdan keçmədən, qonaq kimi sınayın!',
+].join('\n');
 
 const ENV_ADMIN_IDS = (process.env.TELEGRAM_ADMIN_CHAT_ID || '')
   .split(',')
@@ -97,16 +124,20 @@ async function tgCall(method, payload) {
   }
 }
 
-async function tgSendPhotoBuffer(chatId, buffer, filename, caption, replyMarkup) {
+async function tgSendPhotoBuffer(chatId, buffer, filename, caption, replyMarkup, parseMode) {
   if (!TG_API) return null;
   try {
     const form = new FormData();
     form.append('chat_id', String(chatId));
     form.append('caption', caption);
+    if (parseMode) {
+      form.append('parse_mode', parseMode);
+    }
     if (replyMarkup) {
       form.append('reply_markup', JSON.stringify(replyMarkup));
     }
-    const blob = new Blob([buffer], { type: 'image/jpeg' });
+    const isPng = String(filename || '').toLowerCase().endsWith('.png');
+    const blob = new Blob([buffer], { type: isPng ? 'image/png' : 'image/jpeg' });
     form.append('photo', blob, filename || 'receipt.jpg');
 
     const res = await fetch(`${TG_API}/sendPhoto`, {
@@ -121,6 +152,44 @@ async function tgSendPhotoBuffer(chatId, buffer, filename, caption, replyMarkup)
   } catch (err) {
     console.error('Telegram sendPhoto failed:', err.message);
     return null;
+  }
+}
+
+async function sendWelcomePost(chatId) {
+  const replyMarkup = {
+    inline_keyboard: [[{ text: 'OYUNA BAŞLA', url: SITE_URL }]],
+  };
+
+  if (fs.existsSync(WELCOME_BANNER_PATH)) {
+    const bannerBuffer = fs.readFileSync(WELCOME_BANNER_PATH);
+    const res = await tgSendPhotoBuffer(
+      chatId,
+      bannerBuffer,
+      'image_16.png',
+      WELCOME_CAPTION,
+      replyMarkup,
+      'Markdown'
+    );
+    if (res?.ok) return;
+  }
+
+  const bannerUrl =
+    process.env.WELCOME_BANNER_URL || `${SITE_URL}/assets/branding/image_16.png`;
+  const urlRes = await tgCall('sendPhoto', {
+    chat_id: chatId,
+    photo: bannerUrl,
+    caption: WELCOME_CAPTION,
+    parse_mode: 'Markdown',
+    reply_markup: replyMarkup,
+  });
+
+  if (!urlRes?.ok) {
+    await tgCall('sendMessage', {
+      chat_id: chatId,
+      text: WELCOME_CAPTION,
+      parse_mode: 'Markdown',
+      reply_markup: replyMarkup,
+    });
   }
 }
 
@@ -250,7 +319,13 @@ async function handleTelegramUpdate(update) {
       saveStore();
     }
 
-    if (text === '/start' || text === '/menu') {
+    if (/^\/start(?:@\w+)?(?:\s|$)/i.test(text)) {
+      adminStepState.delete(chatId);
+      await sendWelcomePost(chatId);
+      return;
+    }
+
+    if (text === '/menu' || text === '/admin') {
       adminStepState.delete(chatId);
       await sendAdminMenu(chatId, 'Admin panelə xoş gəlmisiniz.');
       return;
