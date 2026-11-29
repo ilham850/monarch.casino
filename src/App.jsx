@@ -19,6 +19,7 @@ const STORAGE_BALANCE_KEY = 'monarch_casino_balance_v2';
 const STORAGE_MUTED_KEY = 'monarch_casino_muted_v1';
 const STORAGE_CLIENT_ID_KEY = 'monarch_casino_client_id_v1';
 const STORAGE_PROCESSED_TX_KEY = 'monarch_casino_processed_tx_v2';
+const STORAGE_ACCOUNT_STATS_KEY = 'monarch_casino_account_stats_v1';
 const INITIAL_BALANCE = 0.0;
 const TELEGRAM_BOT_URL = 'https://t.me/monarchcasinogame_bot';
 
@@ -48,6 +49,20 @@ export default function App() {
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : INITIAL_BALANCE;
   });
 
+  const [accountStats, setAccountStats] = useState(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_ACCOUNT_STATS_KEY) || '{}');
+      return {
+        totalDeposited: Math.max(0, Number(raw.totalDeposited) || 0),
+        totalWithdrawn: Math.max(0, Number(raw.totalWithdrawn) || 0),
+        totalWagered: Math.max(0, Number(raw.totalWagered) || 0),
+        totalWon: Math.max(0, Number(raw.totalWon) || 0),
+      };
+    } catch {
+      return { totalDeposited: 0, totalWithdrawn: 0, totalWagered: 0, totalWon: 0 };
+    }
+  });
+
   const [activeGame, setActiveGame] = useState(null);
   const [muted, setMuted] = useState(() => localStorage.getItem(STORAGE_MUTED_KEY) === 'true');
   const [paymentModal, setPaymentModal] = useState(null); // null | 'deposit' | 'withdraw'
@@ -65,6 +80,14 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem(STORAGE_BALANCE_KEY, balance.toFixed(2));
   }, [balance]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_ACCOUNT_STATS_KEY, JSON.stringify(accountStats));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [accountStats]);
 
   useEffect(() => {
     soundEngine.setMuted(muted);
@@ -92,26 +115,58 @@ export default function App() {
 
         let approvedDepositDelta = 0;
         let refundedWithdrawDelta = 0;
+        let serverTotalDeposited = 0;
+        let serverTotalWithdrawn = 0;
         let changed = false;
 
         for (const dep of data.deposits || []) {
           const st = String(dep.status || '').toLowerCase();
+          const depAmt = Number(dep.amount) || 0;
+          if (st === 'approved') {
+            serverTotalDeposited += depAmt;
+          }
           const reqKey = `dep_approved_${dep.requestId || dep.id}`;
           if (st === 'approved' && !processedTxRef.current.has(reqKey)) {
             processedTxRef.current.add(reqKey);
-            approvedDepositDelta += Number(dep.amount) || 0;
+            approvedDepositDelta += depAmt;
             changed = true;
           }
         }
 
         for (const wdr of data.withdrawals || []) {
           const st = String(wdr.status || '').toLowerCase();
+          const wdrAmt = Number(wdr.amount) || 0;
+          if (st === 'approved') {
+            serverTotalWithdrawn += wdrAmt;
+          }
           const reqKey = `wdr_rejected_${wdr.requestId || wdr.id}`;
           if (st === 'rejected' && !processedTxRef.current.has(reqKey)) {
             processedTxRef.current.add(reqKey);
-            refundedWithdrawDelta += Number(wdr.amount) || 0;
+            refundedWithdrawDelta += wdrAmt;
             changed = true;
           }
+        }
+
+        if (serverTotalDeposited > 0 || serverTotalWithdrawn > 0) {
+          setAccountStats((prev) => {
+            const nextDeposited = Number(
+              Math.max(prev.totalDeposited, serverTotalDeposited).toFixed(2)
+            );
+            const nextWithdrawn = Number(
+              Math.max(prev.totalWithdrawn, serverTotalWithdrawn).toFixed(2)
+            );
+            if (
+              nextDeposited === prev.totalDeposited &&
+              nextWithdrawn === prev.totalWithdrawn
+            ) {
+              return prev;
+            }
+            return {
+              ...prev,
+              totalDeposited: nextDeposited,
+              totalWithdrawn: nextWithdrawn,
+            };
+          });
         }
 
         if (changed) {
@@ -157,11 +212,30 @@ export default function App() {
   }, [clientId]);
 
   function handleDeductBet(amount) {
-    setBalance((prev) => Number(Math.max(0, prev - amount).toFixed(2)));
+    const val = Math.max(0, Number(amount) || 0);
+    setBalance((prev) => Number(Math.max(0, prev - val).toFixed(2)));
+    if (val > 0) {
+      setAccountStats((prev) => ({
+        ...prev,
+        totalWagered: Number((prev.totalWagered + val).toFixed(2)),
+      }));
+    }
+  }
+
+  function handleDeductWithdraw(amount) {
+    const val = Math.max(0, Number(amount) || 0);
+    setBalance((prev) => Number(Math.max(0, prev - val).toFixed(2)));
   }
 
   function handleCreditWin(amount) {
-    setBalance((prev) => Number((prev + amount).toFixed(2)));
+    const val = Math.max(0, Number(amount) || 0);
+    setBalance((prev) => Number((prev + val).toFixed(2)));
+    if (val > 0) {
+      setAccountStats((prev) => ({
+        ...prev,
+        totalWon: Number((prev.totalWon + val).toFixed(2)),
+      }));
+    }
   }
 
   function handleSelectGame(game) {
@@ -318,6 +392,7 @@ export default function App() {
             <SlotGame
               game={activeGame}
               balance={balance}
+              accountStats={accountStats}
               onDeductBet={handleDeductBet}
               onCreditWin={handleCreditWin}
               onBack={handleExitGame}
@@ -335,7 +410,7 @@ export default function App() {
         <WithdrawModal
           clientId={clientId}
           balance={balance}
-          onDeductWithdraw={handleDeductBet}
+          onDeductWithdraw={handleDeductWithdraw}
           onClose={() => setPaymentModal(null)}
         />
       )}

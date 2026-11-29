@@ -17,7 +17,7 @@ import {
   SYMBOLS,
   SYMBOL_LIST,
 } from '../data/games.js';
-import { createInitialGrid, spinReels } from '../engine/slotEngine.js';
+import { createInitialGrid, resetSlotSession, spinReels } from '../engine/slotEngine.js';
 import { soundEngine } from '../engine/soundEngine.js';
 import SymbolImage from './SymbolImage.jsx';
 
@@ -54,7 +54,14 @@ function getTakeStepCredits(totalCredits) {
  * - TAKE_READY: full win in WIN box waiting to be collected; button = TAKE
  * - TAKING: transferring win qepik-by-qepik every 200ms to balance; button = TAKE (2nd click = instant)
  */
-export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBack }) {
+export default function SlotGame({
+  game,
+  balance,
+  accountStats,
+  onDeductBet,
+  onCreditWin,
+  onBack,
+}) {
   const [grid, setGrid] = useState(() => createInitialGrid());
   const [activeLines, setActiveLines] = useState(20);
   const [bet, setBet] = useState(5); // Default Bet = 5 (20 lines x 5 = 100 credits = 1.00 AZN)
@@ -107,6 +114,7 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
   useEffect(() => {
     clearTimersAndIntervals();
     flushPendingWinIfAny();
+    resetSlotSession();
     setPhase('IDLE');
     setAutoSpin(false);
     setActiveModal(null);
@@ -123,7 +131,6 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
     return () => {
       clearTimersAndIntervals();
       soundEngine.slotSpinStop();
-      soundEngine.slotTakeStop();
       flushPendingWinIfAny();
     };
   }, [game.id]);
@@ -181,7 +188,6 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
   function handleBackClick() {
     clearTimersAndIntervals();
     soundEngine.slotSpinStop();
-    soundEngine.slotTakeStop();
     flushPendingWinIfAny();
     onBack();
   }
@@ -208,7 +214,10 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
     setPhase('SPINNING');
     setStatusText('Barabanlar fırlanır... (Dayandırmaq üçün STOP)');
 
-    const outcome = spinReels(activeLines, bet);
+    const outcome = spinReels(activeLines, bet, {
+      balance: Math.max(0, Number((balance - totalBet).toFixed(2))),
+      ...(accountStats || {}),
+    });
     outcomeRef.current = outcome;
 
     const colStopped = [false, false, false, false, false];
@@ -418,7 +427,6 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
     }
 
     clearTimersAndIntervals();
-    soundEngine.slotTakeStart();
     setPhase('TAKING');
     setStatusText('Uduş balansa köçürülür... (Sürətli götürmək üçün yenidən TAKE basın)');
 
@@ -449,9 +457,6 @@ export default function SlotGame({ game, balance, onDeductBet, onCreditWin, onBa
 
   function collectAllInstantly() {
     if (phaseRef.current !== 'TAKING' && phaseRef.current !== 'TAKE_READY') return;
-    if (phaseRef.current === 'TAKE_READY') {
-      soundEngine.slotTakeStart();
-    }
     clearTimersAndIntervals();
     if (pendingWinCreditsRef.current > 0) {
       const remAzn = Number((pendingWinCreditsRef.current / CREDITS_PER_AZN).toFixed(2));

@@ -21,7 +21,6 @@ class SoundEngine {
     this.probingCache = new Map();
     this.activeAudios = new Set();
     this.spinAudio = null;
-    this.takeAudio = null;
   }
 
   ensureContext() {
@@ -42,7 +41,6 @@ class SoundEngine {
     this.muted = Boolean(muted);
     if (this.muted) {
       this.slotSpinStop();
-      this.slotTakeStop();
       this.activeAudios.forEach((audio) => {
         try {
           audio.pause();
@@ -192,38 +190,6 @@ class SoundEngine {
     }
   }
 
-  slotTakeStart() {
-    if (this.muted || typeof Audio === 'undefined') return;
-    try {
-      this.slotSpinStop();
-      if (!this.takeAudio) {
-        this.takeAudio = new Audio(`${SLOT_BASE}/take.mp3`);
-        this.takeAudio.preload = 'auto';
-        this.takeAudio.volume = 0.78;
-      }
-      this.takeAudio.pause();
-      this.takeAudio.currentTime = 0;
-      this.activeAudios.add(this.takeAudio);
-      const playPromise = this.takeAudio.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {});
-      }
-    } catch {
-      // Never block win collection if audio fails
-    }
-  }
-
-  slotTakeStop() {
-    if (!this.takeAudio) return;
-    try {
-      this.takeAudio.pause();
-      this.takeAudio.currentTime = 0;
-      this.activeAudios.delete(this.takeAudio);
-    } catch {
-      // Ignore stop errors
-    }
-  }
-
   slotStop() {
     this.playCustomOrFallback(SLOT_BASE, 'stop', 0.6, () => {
       this.playTone(260, 0.065, 'triangle', 0.065, 0);
@@ -247,19 +213,6 @@ class SoundEngine {
     this.playCustomOrFallback(SLOT_BASE, 'line_count', 0.55, () => {
       const freq = Math.min(1080, 490 + stepIndex * 50);
       this.playTone(freq, 0.085, 'sine', 0.055);
-    });
-  }
-
-  slotTakeTick() {
-    this.playCustomOrFallback(SLOT_BASE, 'take_tick', 0.5, () => {
-      this.playTone(880, 0.04, 'sine', 0.045);
-    });
-  }
-
-  slotTakeDone() {
-    this.playCustomOrFallback(SLOT_BASE, 'take_done', 0.65, () => {
-      this.playTone(659.25, 0.08, 'sine', 0.055, 0);
-      this.playTone(987.77, 0.14, 'sine', 0.06, 0.06);
     });
   }
 
