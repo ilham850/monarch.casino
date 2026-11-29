@@ -4,8 +4,8 @@ import { CREDITS_PER_AZN, PAYLINES, SYMBOLS } from '../data/games.js';
  * House-Safe Strict 3x5 Slot Math Engine (100 credits = 1 AZN)
  *
  * Kassa-Protection Payout Profile:
- * - Low overall win rate (~12%) so balance/kassa stays protected.
- * - Small wins at Bet = 1 typically fall in 0.20 - 0.80 AZN range, rarely & spaced out.
+ * - Balanced house-safe win rate (~16.4%, up ~4.6% from ~11.8%) so players stay engaged while kassa stays protected.
+ * - Small wins at Bet = 1 typically fall in 0.20 - 0.80 AZN range, spaced out cleanly.
  * - Cherry leads line wins (~65% of wins), with cooldown so it never hits back-to-back.
  * - Watermelon & Grape wins happen rarely (~9% of wins).
  * - 3x Seven happens occasionally (~4.5% of wins = 1.00 AZN at Bet=1).
@@ -225,8 +225,8 @@ function buildScatterWinGrid(scatterCount) {
  * Main Spin Generator — Strict Kassa-Safe Distribution
  */
 export function spinReels(activeLines, bet) {
-  // Prevent consecutive back-to-back wins (especially cherry spam)
-  const hitChance = lastSpinWasWin ? 0.03 : 0.13;
+  // Balanced win rate (~16.4% overall, +4.6% from previous ~11.8%) while still preventing cherry spam
+  const hitChance = lastSpinWasWin ? 0.06 : 0.185;
 
   if (Math.random() >= hitChance) {
     lastSpinWasWin = false;
