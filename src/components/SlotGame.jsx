@@ -700,101 +700,87 @@ export default function SlotGame({
             })}
           </div>
 
-          <div
-            className="reel-grid-frame"
-            style={{
-              background: theme.reelFrameBg,
-              borderColor: theme.reelFrameBorder,
-            }}
-          >
-            <div className="reel-grid">
-              {grid.map((row, rowIdx) =>
-                row.map((symbolId, colIdx) => {
-                  const sym = SYMBOLS[symbolId] || SYMBOLS.cherry;
-                  const cellKey = `${rowIdx}-${colIdx}`;
-                  const isWinCell = winningCellSet.has(cellKey);
-                  const isScatterCell = scatterCellSet.has(cellKey);
-                  const isColSpinning = spinningCols[colIdx];
-                  const isColLanded = landedCols[colIdx] && phase === 'SPINNING';
-                  const isDimmed = hasVisibleWinHighlight && !isWinCell && !isScatterCell;
-                  const isFeaturedSymbol =
-                    theme.highlightSymbol && symbolId === theme.highlightSymbol && !isColSpinning;
+          <div className="reel-grid-frame unified-slot-frame">
+            <div className="reel-inner-stage">
+              <div className="reel-grid">
+                {grid.map((row, rowIdx) =>
+                  row.map((symbolId, colIdx) => {
+                    const sym = SYMBOLS[symbolId] || SYMBOLS.cherry;
+                    const cellKey = `${rowIdx}-${colIdx}`;
+                    const isWinCell = winningCellSet.has(cellKey);
+                    const isScatterCell = scatterCellSet.has(cellKey);
+                    const isColSpinning = spinningCols[colIdx];
+                    const isColLanded = landedCols[colIdx] && phase === 'SPINNING';
+                    const isDimmed = hasVisibleWinHighlight && !isWinCell && !isScatterCell;
+                    const isFeaturedSymbol =
+                      theme.highlightSymbol && symbolId === theme.highlightSymbol && !isColSpinning;
 
-                  const cellPayout = cellWinAmountMap.get(cellKey);
+                    const cellPayout = cellWinAmountMap.get(cellKey);
 
-                  return (
-                    <div
-                      key={cellKey}
-                      className={`reel-cell ${isColSpinning ? 'spinning-down' : ''} ${
-                        isColLanded ? 'reel-landed' : ''
-                      } ${isWinCell ? 'winning-cell' : ''} ${
-                        isScatterCell ? 'scatter-cell' : ''
-                      } ${isDimmed ? 'dimmed' : ''} ${
-                        isFeaturedSymbol ? 'featured-symbol-cell' : ''
-                      }`}
-                      style={
-                        !isWinCell && !isScatterCell
-                          ? {
-                              background: theme.cellBg,
-                              borderColor: isFeaturedSymbol
-                                ? theme.highlightAccent
-                                : theme.cellBorder,
-                            }
-                          : undefined
-                      }
-                    >
-                      <SymbolImage
-                        gameId={game.id}
-                        symbolId={symbolId}
-                        alt={sym.name}
-                        className="reel-symbol-img"
-                      />
-                      {cellPayout > 0 && (
-                        <span className="cell-win-amount">{cellPayout.toFixed(2)}</span>
-                      )}
-                    </div>
-                  );
-                })
+                    return (
+                      <div
+                        key={cellKey}
+                        className={`reel-cell ${isColSpinning ? 'spinning-down' : ''} ${
+                          isColLanded ? 'reel-landed' : ''
+                        } ${isWinCell ? 'winning-cell' : ''} ${
+                          isScatterCell ? 'scatter-cell' : ''
+                        } ${isDimmed ? 'dimmed' : ''} ${
+                          isFeaturedSymbol ? 'featured-symbol-cell' : ''
+                        }`}
+                      >
+                        <SymbolImage
+                          gameId={game.id}
+                          symbolId={symbolId}
+                          alt={sym.name}
+                          className="reel-symbol-img"
+                        />
+                        {cellPayout > 0 && (
+                          <span className="cell-win-amount">{cellPayout.toFixed(2)}</span>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Winning Payline SVG Overlay */}
+              {visiblePaylines.length > 0 && (
+                <svg
+                  className="payline-svg-overlay"
+                  viewBox="0 0 1000 600"
+                  preserveAspectRatio="none"
+                >
+                  {visiblePaylines.map((wl) => {
+                    const coords = wl.coords || wl.rows.map((r, c) => [r, c]);
+                    return (
+                      <g key={wl.lineId}>
+                        <polyline
+                          points={getPaylinePointsFromCoords(coords)}
+                          className="payline-path"
+                          style={{
+                            stroke: wl.color,
+                            opacity: phase === 'WIN_COUNTING' ? 1 : 0.85,
+                            strokeWidth: phase === 'WIN_COUNTING' ? 8 : 5,
+                          }}
+                        />
+                        {phase === 'WIN_COUNTING' &&
+                          coords.slice(0, wl.count).map(([r, c]) => (
+                            <circle
+                              key={`${wl.lineId}-${r}-${c}`}
+                              cx={c * 200 + 100}
+                              cy={r * 200 + 100}
+                              r="11"
+                              fill={wl.color}
+                              stroke="#ffffff"
+                              strokeWidth="3"
+                            />
+                          ))}
+                      </g>
+                    );
+                  })}
+                </svg>
               )}
             </div>
-
-            {/* Winning Payline SVG Overlay */}
-            {visiblePaylines.length > 0 && (
-              <svg
-                className="payline-svg-overlay"
-                viewBox="0 0 1000 600"
-                preserveAspectRatio="none"
-              >
-                {visiblePaylines.map((wl) => {
-                  const coords = wl.coords || wl.rows.map((r, c) => [r, c]);
-                  return (
-                    <g key={wl.lineId}>
-                      <polyline
-                        points={getPaylinePointsFromCoords(coords)}
-                        className="payline-path"
-                        style={{
-                          stroke: wl.color,
-                          opacity: phase === 'WIN_COUNTING' ? 1 : 0.85,
-                          strokeWidth: phase === 'WIN_COUNTING' ? 8 : 5,
-                        }}
-                      />
-                      {phase === 'WIN_COUNTING' &&
-                        coords.slice(0, wl.count).map(([r, c]) => (
-                          <circle
-                            key={`${wl.lineId}-${r}-${c}`}
-                            cx={c * 200 + 100}
-                            cy={r * 200 + 100}
-                            r="11"
-                            fill={wl.color}
-                            stroke="#ffffff"
-                            strokeWidth="3"
-                          />
-                        ))}
-                    </g>
-                  );
-                })}
-              </svg>
-            )}
           </div>
 
           <div className="line-rail">

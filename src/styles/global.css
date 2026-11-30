@@ -3812,3 +3812,141 @@ input {
     font-size: 0.94rem;
   }
 }
+
+
+/* ===== UNIFIED HOLLOW SLOT FRAME & BORDERLESS 5x3 SYMBOLS ===== */
+.slot-fullscreen-board .reel-grid-frame.unified-slot-frame,
+.reel-grid-frame.unified-slot-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: url('/buttons/slot_frame.png');
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.72));
+  overflow: visible;
+}
+
+.reel-inner-stage {
+  position: absolute;
+  top: 14.2%;
+  bottom: 14.2%;
+  left: 8.2%;
+  right: 8.2%;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.reel-inner-stage .reel-grid {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.reel-inner-stage .payline-svg-overlay {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Remove individual cell cubes/boxes: symbols sit directly in the unified screen */
+.unified-slot-frame .reel-cell {
+  aspect-ratio: auto;
+  min-height: 0;
+  height: 100%;
+  padding: 4px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.unified-slot-frame .reel-cell.featured-symbol-cell {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.unified-slot-frame .reel-cell.winning-cell {
+  border: none;
+  box-shadow: none;
+  background: radial-gradient(circle at 50% 50%, rgba(245, 197, 66, 0.28) 0%, transparent 68%);
+}
+
+.unified-slot-frame .reel-cell.scatter-cell {
+  border: none;
+  box-shadow: none;
+  background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.3) 0%, transparent 68%);
+}
+
+.unified-slot-frame .reel-symbol-img {
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 9px rgba(0, 0, 0, 0.65));
+}
+
+@media (max-width: 640px) {
+  .slot-fullscreen-board {
+    height: clamp(220px, 38dvh, 305px);
+    max-height: 305px;
+  }
+
+  .slot-fullscreen-board .reel-grid-frame.unified-slot-frame {
+    padding: 0;
+    border-radius: 0;
+  }
+
+  .reel-inner-stage {
+    top: 14%;
+    bottom: 14%;
+    left: 8%;
+    right: 8%;
+    border-radius: 7px;
+  }
+
+  .reel-inner-stage .reel-grid {
+    gap: 2px;
+  }
+
+  .unified-slot-frame .reel-cell {
+    padding: 2px;
+    border-radius: 0;
+  }
+
+  .unified-slot-frame .reel-symbol-img {
+    width: 92%;
+    height: 92%;
+  }
+}
+
+@media (max-width: 480px) {
+  .slot-fullscreen-board {
+    height: clamp(205px, 36dvh, 275px);
+    max-height: 275px;
+  }
+
+  .slot-fullscreen-board .reel-grid-frame.unified-slot-frame {
+    padding: 0;
+    border-radius: 0;
+  }
+
+  .reel-inner-stage .reel-grid {
+    gap: 2px;
+  }
+
+  .unified-slot-frame .reel-cell {
+    padding: 1px;
+    border-radius: 0;
+  }
+}
